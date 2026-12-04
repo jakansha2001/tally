@@ -1,4 +1,7 @@
-import 'dart:io';
+// Analyzer warnings here are expected: the starter has fields and
+// helpers that nothing calls yet. They go away as you fill in the
+// three steps.
+// ignore_for_file: unused_field, unused_element, prefer_final_fields
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -7,19 +10,19 @@ import 'package:image_picker/image_picker.dart';
 
 import 'package:tally/expenses/expense.dart';
 import 'package:tally/expenses/expense_store.dart';
-import 'package:tally/expenses/expense_tools.dart';
 import 'package:tally/expenses/money.dart';
-import 'package:tally/expenses/receipt_turn.dart';
 import 'package:tally/gemma/gemma_service.dart';
-import 'package:tally/gemma/model_catalog.dart';
 import 'package:tally/theme.dart';
 
-/// Vision and function calling in the same conversation.
+/// The screen you will wire up.
 ///
-/// Everywhere else these are two separate demos: one chat that can see,
-/// another that can call your code. Here a single chat is opened with
-/// `supportImage: true` *and* `tools:`, so the model reads a receipt and
-/// acts on what it read in one turn.
+/// Everything below `build()` is finished: the total, the list, the
+/// composer, the line that shows which function the model picked. None of
+/// it is the interesting part.
+///
+/// The three holes above it are. Fill them in and this becomes an agent:
+/// `_start` opens the chat, `_send` runs the tool loop, `_attach` takes the
+/// photograph.
 class ExpenseScreen extends StatefulWidget {
   const ExpenseScreen({super.key});
 
@@ -52,32 +55,9 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
   Future<void> _start() async {
     try {
       await _store.load();
-      final chat = await GemmaService.instance.openChat(
-        // Both at once. That is the whole trick.
-        supportImage: true,
-        tools: ExpenseTools.declarations,
-        systemInstruction:
-            'You keep a running record of what the user spends.\n'
-            '- When they mention a purchase, call save_expense.\n'
-            '- When they send a receipt, call save_expense once for every '
-            'LINE ITEM on it. Tax or VAT is a line item too.\n'
-            '- A receipt line has several numbers: quantity, unit rate, then '
-            'the amount. Use the LAST number on the line, the one in the '
-            'Amount column. Quantity is a small whole number and is never '
-            'the amount.\n'
-            '- A number on its own line, such as after "Total Items", is a '
-            'count of things, not money. It belongs to no line item.\n'
-            '- Never save SubTotal, Total, Grand Total, Total Items or any '
-            'other summary row as an expense. Those are arithmetic, not '
-            'purchases.\n'
-            '- When you have saved every line, call check_total once with the '
-            'grand total printed on the receipt.\n'
-            '- When they ask what they have spent, call list_expenses or '
-            'total_spent.\n'
-            '- Always call a tool rather than describing what you would do.\n'
-            '${Models.languagePin}',
-        temperature: 0.2,
-      );
+      // STEP 3 — a plain conversation, which is all this is until you hand
+      // it your functions. Replace this call with the real one.
+      final chat = await GemmaService.instance.openChat(temperature: 0.2);
       if (!mounted) return;
       setState(() => _chat = chat);
     } catch (e) {
@@ -86,101 +66,15 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
   }
 
   Future<void> _attach() async {
-    final desktop = !kIsWeb &&
-        (Platform.isMacOS || Platform.isWindows || Platform.isLinux);
-    final picked = await _picker.pickImage(
-      source: desktop ? ImageSource.gallery : ImageSource.camera,
-      maxWidth: 1024,
-      maxHeight: 1024,
-      imageQuality: 85,
-    );
-    if (picked == null) return;
-    final bytes = await picked.readAsBytes();
-    if (mounted) setState(() => _receipt = bytes);
+    // STEP 6 — take the photograph and put the bytes in `_receipt`.
   }
 
   Future<void> _send() async {
-    final chat = _chat;
-    final receipt = _receipt;
-    var text = _input.text.trim();
-    if (chat == null || _busy || (text.isEmpty && receipt == null)) return;
-    if (text.isEmpty) text = 'Here is a receipt. Record what is on it.';
-
-    _input.clear();
-    setState(() {
-      _busy = true;
-      _receipt = null;
-      _calls.clear();
-      _said = '';
-    });
-
-    final done = <String>[];
-    final turn = ReceiptTurn();
-    try {
-      await chat.addQueryChunk(
-        receipt == null
-            ? Message.text(text: text, isUser: true)
-            : Message.withImage(text: text, imageBytes: receipt, isUser: true),
-      );
-      await for (final r in chat.generateChatResponseWithTools(
-        // A receipt can be a dozen lines, and each one is its own call.
-        maxToolTurns: 16,
-        isCancelled: () => !mounted,
-        onToolCall: (call) async {
-          final result = await ExpenseTools.run(call, _store, turn);
-          done.add(_say(call.name, result));
-          return result;
-        },
-      )) {
-        if (!mounted) return;
-        if (r is FunctionCallResponse) {
-          setState(() => _calls.add('${r.name}(${_args(r.args)})'));
-        }
-      }
-    } catch (e) {
-      done.add('That did not work: $e');
-    } finally {
-      if (mounted) {
-        setState(() {
-          _busy = false;
-          // The app reports what the tools did, never the model. A model
-          // that narrates its own actions will tell you it saved something
-          // it did not, and in a ledger that is worse than useless.
-          _said = done.isEmpty
-              ? "I can't do that one. Tell me what you spent, or send a receipt."
-              : done.join('  ');
-        });
-      }
-    }
+    // STEP 4 — send what they typed, then run the tool loop.
   }
 
   String _args(Map<String, Object?> a) =>
       a.entries.map((e) => '${e.key}: ${e.value}').join(', ');
-
-  String _say(String tool, Map<String, dynamic> r) {
-    if (r['error'] != null) return '${r['error']}.';
-    if (r['skipped'] != null) return 'skipped ${r['skipped']}';
-    switch (tool) {
-      case 'check_total':
-        if (r['agrees'] == true) {
-          return 'Lines add up to the ${rs(num.tryParse('${r['receipt_says']}') ?? 0)} on the receipt.';
-        }
-        return 'Receipt says ${rs(num.tryParse('${r['receipt_says']}') ?? 0)} '
-            'but the lines come to ${rs(num.tryParse('${r['lines_add_to']}') ?? 0)} '
-            '— out by ${rs(num.tryParse('${r['out_by']}') ?? 0)}. Worth a look.';
-      case 'save_expense':
-        return '${r['saved']} ${rs(num.tryParse('${r['amount']}') ?? 0)}';
-      case 'list_expenses':
-        final n = r['count'] as int? ?? 0;
-        return n == 0 ? 'Nothing recorded yet.' : 'Showing your last $n.';
-      case 'total_spent':
-        final of = r['of'];
-        final t = rs(num.tryParse('${r['total']}') ?? 0);
-        return of == 'everything' ? '$t altogether.' : '$t on $of.';
-      default:
-        return 'Done.';
-    }
-  }
 
   @override
   void dispose() {

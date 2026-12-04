@@ -22,23 +22,14 @@ dependencies:
   # (.litertlm), which covers Android + iOS + macOS from a single model file —
   # so no flutter_edge_ai_mediapipe, and no MediaPipe native payload.
   flutter_edge_ai: ^2.8.0
-  flutter_edge_ai_litertlm: ^1.22.1
-  # STT + TTS + the VoiceSession loop. Native only; rides on litertlm's
-  # bundled native library, so it adds no second copy of libLiteRtLm.
+  flutter_edge_ai_litertlm: ^1.22.2
 
-  # Renders the model's markdown. `flutter_markdown` is discontinued as of
-  # 2025; gpt_markdown is actively maintained and built for LLM output, which
-  # matters here because we render PARTIAL markdown on every streamed token.
-  gpt_markdown: ^1.2.1
-  # Pulled in transitively by gpt_markdown, but we reference Math.tex directly
-  # for the malformed-LaTeX fallback, so declare it explicitly.
-  flutter_math_fork: ^0.7.4
-
+  # The camera, and the one JSON file the ledger lives in. Nothing else:
+  # the app writes every word the user reads, so there is no markdown
+  # renderer here, and the model is read rather than listened to, so there
+  # is no speech package either.
   image_picker: ^1.1.2
   path_provider: ^2.1.5
-
-  # Voice loop I/O. VoiceSession owns neither microphone nor speaker: the app
-  # captures 16 kHz mono PCM and plays the reply back.
 
 dev_dependencies:
   flutter_test:

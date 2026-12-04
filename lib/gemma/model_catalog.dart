@@ -69,28 +69,5 @@ abstract final class Models {
   static const languagePin =
       'Always write in English, including any reasoning. Never substitute '
       'words from other languages or scripts.';
-
-  // Voice replies get tighter sampling still. They are one or two short
-  // factual sentences, so varied phrasing buys nothing — and a code-switched
-  // token costs more here than on screen, because an English synthesizer
-  // cannot pronounce it at all. Lower temperature makes the likeliest token
-  // win more often, which in an English context means the English one.
-  static const voiceTemperature = 0.3;
-  static const voiceTopK = 20;
-  static const voiceTopP = 0.85;
-
-  /// Formatting rules for anything a person reads on screen.
-  ///
-  /// Small models reach for LaTeX constantly, and theirs is frequently
-  /// malformed — unbalanced braces, stray backslashes, occasionally a
-  /// non-Latin token spliced into a command. The renderer now handles LaTeX
-  /// and falls back gracefully, but the best outcome is for the model not to
-  /// reach for it in the first place: plain arithmetic is easier to read on a
-  /// projector anyway.
-  static const readableOutputPin =
-      'Write mathematics in plain text, for example "MD = 4.5 years" or '
-      '"price change = -0.21%". Do not use LaTeX, dollar-sign math, or '
-      'backslash commands. Use short paragraphs and simple bullet lists.';
-
-  // --- Speech-to-text -----------------------------------------------------
 }
+

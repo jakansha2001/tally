@@ -45,11 +45,12 @@ class GemmaService {
   /// Load the weights (or return the already-loaded model).
   Future<InferenceModel> loadModel() async {
     if (_model != null) return _model!;
-    // Both media flags are set here, for every screen, on purpose. Changing
-    // an argument to getActiveModel closes the loaded model and loads a new
-    // one, so a screen that asked for audio while another asked for images
-    // would pay 2.6 GB of reload on every navigation. Gemma 4 loads the
-    // vision and audio encoders on demand anyway.
+    // The media flags are decided here, once, on purpose. Changing an
+    // argument to getActiveModel closes the loaded model and loads a new
+    // one, so a screen that turned a flag on later would pay 2.6 GB of
+    // reload for it. Gemma 4 loads the vision and audio encoders on demand,
+    // so audio stays on for the cost of nothing and a screen that wants to
+    // hear a recording can have one without a reload.
     _model = await FlutterEdgeAi.getActiveModel(
       maxTokens: Models.llmMaxTokens,
       preferredBackend: PreferredBackend.gpu,
@@ -62,12 +63,14 @@ class GemmaService {
 
   /// A conversation on the shared model.
   ///
-  /// [tools], [enableThinking] and the media flags are per-chat, so the
-  /// vision screen, the function-calling screen and the voice loop can each
-  /// configure the same model differently.
+  /// [tools], [enableThinking] and the media flags are per-chat, not
+  /// per-model, so two screens can configure the same weights completely
+  /// differently. Tally opens exactly one chat: images on, four tools, and
+  /// a low temperature.
   ///
   /// [supportAudio] lets a chat take a recording directly — Gemma 4 hears
-  /// audio, so the voice loop can skip speech-to-text altogether.
+  /// audio without a speech-to-text step in front of it. Nothing here uses
+  /// it yet.
   ///
   /// Every chat opens the same way now, media or not.
   ///
