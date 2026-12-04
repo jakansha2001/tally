@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<title>Before you come — Build an AI Agent That Lives on Your Phone</title>
+<meta name="description" content="Fifteen minutes of setup so you can spend the workshop building instead of installing.">
+<link rel="stylesheet" href="../fonts/fonts.css">
+<style>
+/* tokens — kept inline so this page is one file you can email or print */
+:root{
+  --marigold:#F2B23E; --marigold-soft:#FDF2DC;
+  --brick:#E2543B; --brick-dark:#C33F29; --brick-soft:#FCEAE6;
+  --pine:#1E4B2C; --hill:#6FA03C; --hill-soft:#EDF4E2;
+  --river:#2E6BE6; --river-soft:#E4EDFD;
+  /* No pure white anywhere: the page is warm paper, a card is one shade
+     lighter than it, never brighter-than-white against it. */
+  --paper:#FBF7EF; --card:#FFFDF8; --sand:#F3EBDC; --sand-deep:#E9DFCB;
+  --hairline:#E4D9C4;
+  --ink:#241F1B; --ink-2:#4A4138; --ink-3:#6E655C;
+  --font:'Plus Jakarta Sans',system-ui,-apple-system,sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,'SF Mono',monospace;
+  --r-md:16px; --r-lg:24px; --r-pill:999px;
+  --lift-1:0 1px 2px rgba(36,31,27,.06),0 4px 12px rgba(36,31,27,.05);
+  --lift-2:0 2px 4px rgba(36,31,27,.06),0 12px 32px rgba(36,31,27,.10);
+  --ease:cubic-bezier(.2,.8,.2,1);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0; background:var(--paper); color:var(--ink);
+  font-family:var(--font); font-size:17px; line-height:1.65;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:760px;margin:0 auto;padding:0 24px}
+
+/* ---------- hero ---------- */
+.hero{background:var(--river);padding:56px 0 52px}
+.hero .wrap{position:relative}
+.kicker{
+  display:inline-flex;align-items:center;gap:8px;
+  background:rgba(255,253,248,.18);color:#fff;
+  font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;
+  padding:7px 14px;border-radius:var(--r-pill);margin:0 0 20px;
+}
+.hero h1{
+  font-size:clamp(34px,6vw,52px);line-height:1.05;letter-spacing:-.02em;
+  font-weight:800;color:#fff;margin:0 0 14px;
+}
+.hero p{color:rgba(255,253,248,.92);font-size:19px;margin:0 0 32px;max-width:52ch}
+/* The card sits inside the blue with room to breathe underneath it, rather
+   than hanging over the edge into the section below. */
+.postcard{
+  background:var(--marigold);border-radius:var(--r-lg);
+  box-shadow:var(--lift-2);overflow:hidden;
+  margin:8px 0 0;position:relative;z-index:2;
+}
+.postcard svg,.postcard img{display:block;width:100%;height:auto}
+.hero + section{padding-top:64px}
+
+/* ---------- blocks ---------- */
+section{padding:64px 0}
+h2{font-size:30px;line-height:1.2;letter-spacing:-.015em;font-weight:800;margin:0 0 10px}
+h3{font-size:19px;font-weight:700;margin:0 0 6px}
+p{margin:0 0 16px;color:var(--ink-2)}
+.lede{font-size:19px;color:var(--ink-2);margin-bottom:32px}
+a{color:var(--river);text-decoration:none;font-weight:600}
+a:hover{text-decoration:underline}
+
+/* ---------- step cards ---------- */
+.step > *{min-width:0}
+.step{
+  display:grid;grid-template-columns:44px 1fr;gap:20px;
+  border:1px solid var(--hairline);border-radius:var(--r-lg);
+  padding:24px;margin-bottom:16px;background:var(--card);
+  transition:box-shadow var(--t,220ms) var(--ease),transform 220ms var(--ease);
+}
+.step:hover{box-shadow:var(--lift-1);transform:translateY(-1px)}
+.num{
+  width:44px;height:44px;border-radius:50%;
+  display:grid;place-items:center;font-weight:800;font-size:17px;
+  background:var(--marigold-soft);color:var(--pine);
+}
+.step .time{
+  display:inline-block;font-size:13px;font-weight:600;color:var(--ink-3);
+  background:var(--sand);padding:3px 10px;border-radius:var(--r-pill);margin-left:8px;
+}
+
+/* ---------- code ---------- */
+pre{
+  background:var(--pine);color:#EAF2E6;border-radius:var(--r-md);
+  padding:16px 18px;overflow-x:auto;margin:14px 0;
+  font-family:var(--mono);font-size:14px;line-height:1.7;
+}
+code{font-family:var(--mono);font-size:.92em}
+p code,li code{background:var(--sand);padding:2px 6px;border-radius:6px;color:var(--ink);
+  overflow-wrap:anywhere}
+
+/* ---------- callouts ---------- */
+.note{border-radius:var(--r-md);padding:18px 20px;margin:20px 0;border:1px solid}
+.note p:last-child{margin-bottom:0}
+.note.warm{background:var(--marigold-soft);border-color:#EBD6A8}
+.note.cool{background:var(--river-soft);border-color:#C6D9F9}
+.note.green{background:var(--hill-soft);border-color:#CFE0B8}
+.note strong{color:var(--ink)}
+
+/* ---------- model table ---------- */
+table{width:100%;border-collapse:collapse;margin:20px 0;font-size:15px}
+th,td{text-align:left;padding:12px 10px;border-bottom:1px solid var(--hairline)}
+th{font-weight:700;font-size:13px;letter-spacing:.03em;text-transform:uppercase;color:var(--ink-3)}
+td:first-child{font-weight:700}
+.pill{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:var(--r-pill)}
+.pill.yes{background:var(--hill-soft);color:#3C6B1E}
+.pill.no{background:var(--sand);color:var(--ink-3)}
+
+/* ---------- checklist ---------- */
+.check{list-style:none;padding:0;margin:0}
+.check li{
+  display:flex;gap:12px;align-items:flex-start;
+  padding:14px 0;border-bottom:1px solid var(--hairline);color:var(--ink-2);
+}
+.check li:last-child{border-bottom:0}
+.check .box{
+  flex:0 0 22px;height:22px;border:2px solid var(--hill);border-radius:6px;margin-top:2px;
+}
+
+/* ---------- trouble ---------- */
+details{
+  border:1px solid var(--hairline);border-radius:var(--r-md);
+  padding:16px 20px;margin-bottom:12px;background:var(--card);
+}
+details[open]{background:var(--sand)}
+summary{font-weight:700;cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::before{content:'＋';color:var(--brick);font-weight:800;margin-right:10px}
+details[open] summary::before{content:'－'}
+
+footer{background:var(--sand);padding:48px 0;margin-top:40px;color:var(--ink-3);font-size:15px}
+.flags{display:flex;height:6px;margin:0}
+.flags span{flex:1}
+</style>
+</head>
+<body>
+
+<div class="flags">
+  <span style="background:#2E6BE6"></span><span style="background:#8E6BA8"></span>
+  <span style="background:#E2543B"></span><span style="background:#6FA03C"></span>
+  <span style="background:#F2B23E"></span>
+</div>
+
+<header class="hero">
+  <div class="wrap">
+    <span class="kicker">DevFest Nepal 2026 &middot; Buildathon</span>
+    <h1>Build an AI agent that lives on your phone</h1>
+    <p>About twenty minutes of setup, plus a 2.6&nbsp;GB download. Do it before
+       you come.</p>
+
+    <div class="postcard">
+        <img src="../assets/valley.jpg" alt="The Kathmandu valley, with Dash in a dhaka topi" width="1376" height="768">
+    </div>
+  </div>
+</header>
+
+<section>
+  <div class="wrap">
+    <h2>What you'll make</h2>
+    <p class="lede">Tally &mdash; an expense tracker with a language model
+      inside it. No server anywhere.</p>
+    <p>You type <em>I spent 450 on coffee</em> and it files the expense. You
+      photograph a restaurant bill and it reads the lines off the paper, one at
+      a time, and files each of them. Then you ask <em>how much have I spent on
+      coffee</em> and it answers from your own data. All of it on the device.</p>
+    <p>What makes that work is four Dart functions you write yourself &mdash;
+      save, list, total, check &mdash; which you hand to the model. It picks
+      which one to call and with what arguments. That is what people mean by an
+      agent: a model that picks which of your functions to run.</p>
+    <p>You download the model once, and after that you can put the phone in
+      airplane mode and it carries on working. Which matters here more than in
+      most demos: a receipt is a picture of what you earn and where you go, and
+      it never leaves the device.</p>
+
+    <div class="note green">
+      <p><strong>You don't need to know anything about AI for this.</strong> If
+      you've run a Flutter app on a phone before, you're set. The code we write
+      on the day is ordinary Dart.</p>
+    </div>
+  </div>
+</section>
+
+<section style="background:var(--sand)">
+  <div class="wrap">
+    <h2>Four things to do beforehand</h2>
+    <p class="lede">The model download is the slow one. Start it early.</p>
+
+    <div class="step">
+      <div class="num">1</div>
+      <div>
+        <h3>Flutter 3.44 or newer <span class="time">5 min if you have it</span></h3>
+        <p>Check what you've got:</p>
+        <pre>flutter --version</pre>
+        <p>Anything below 3.44, run <code>flutter upgrade</code>. If you haven't
+           got Flutter at all, the install guide on
+           <a href="https://docs.flutter.dev/get-started/install">docs.flutter.dev</a>
+           takes about twenty minutes. Start that tonight, not on the morning.</p>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="num">2</div>
+      <div>
+        <h3>A real device, with room on it <span class="time">3 min</span></h3>
+        <p><strong>Android 11 or newer</strong>, or an <strong>iPhone on iOS 16
+           or newer</strong> if you're on a Mac. A Mac on macOS 14 or newer works
+           too, if you'd rather not put 2.6&nbsp;GB on your phone.</p>
+        <p><strong>You need about 4&nbsp;GB free.</strong> The model is
+           2.6&nbsp;GB and the debug build is large.</p>
+        <p>It can't be an emulator. The model runs on the device's graphics chip
+           and an emulator hasn't got one.</p>
+        <p>On Android, turn on developer options and USB debugging, plug the
+           phone in, then check your laptop can see it:</p>
+        <pre>flutter devices</pre>
+        <p>If your phone isn't in that list it's usually the cable. Plenty of
+           them only carry power.</p>
+        <p>On an iPhone there's one more step, because Apple won't run an app
+           that hasn't been signed. Open <code>ios/Runner.xcworkspace</code> in
+           Xcode, click <strong>Runner</strong>, go to <strong>Signing &amp;
+           Capabilities</strong>, and put your own Apple ID in the
+           <strong>Team</strong> box. A free one is fine. The first time you run
+           it, the app won't open until you go to <strong>Settings &rarr; General
+           &rarr; VPN &amp; Device Management</strong> and trust it.</p>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="num">3</div>
+      <div>
+        <h3>Get the code <span class="time">3 min</span></h3>
+        <pre>git clone https://github.com/jakansha2001/tally.git
+cd tally
+flutter pub get</pre>
+        <p>That last line pulls down a few hundred megabytes of packages.</p>
+        <p>The Android, iOS and macOS settings are already in the repo, so
+           there's nothing to configure.</p>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="num">4</div>
+      <div>
+        <h3>Run it once and let the model download <span class="time">the long one</span></h3>
+        <pre>flutter run</pre>
+        <p>The app opens on a screen offering <strong>Gemma 4 E2B, 2.6&nbsp;GB</strong>.
+           Start it and leave it. On a decent connection it's ten or fifteen
+           minutes; on a poor one, considerably more. It can't resume if you
+           cancel it, so start it when you can leave it alone.</p>
+        <p>When it's done the app opens straight onto Tally. Type
+           <strong>I spent 450 on coffee</strong> and send it.</p>
+        <p><strong>If the expense appears in the list below, you're set.</strong>
+           On the day you'll write that code yourself, from an empty project.</p>
+        <div class="note warm">
+          <p><strong>Bring a paper receipt.</strong> Any shop or restaurant bill
+          with a few lines on it. You'll photograph it in the last step, and a
+          real one works far better than a photo of a screen.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>About the model</h2>
+    <p class="lede">It's <strong>Gemma 4 E2B</strong> in <code>.litertlm</code>
+      format, published by <code>litert-community</code>. Free, and no account
+      needed.</p>
+    <p>No Hugging Face token either. The repository is public, so there's no
+      licence to accept and no key to put in a file.</p>
+    <p>The same <code>.litertlm</code> file runs on Android, iOS and desktop,
+      through the LiteRT-LM engine. You don't need a different build for
+      each.</p>
+
+    <div class="note">
+      <p><strong>2.6 GB is what a model that can see costs.</strong> There are
+      far smaller ones &mdash; 284&nbsp;MB will call your functions perfectly
+      well &mdash; but none of them can look at a photo.</p>
+    </div>
+  </div>
+</section>
+
+<section style="background:var(--sand)">
+  <div class="wrap">
+    <h2>If something breaks</h2>
+
+    <p><strong>The download stops partway.</strong> It can't resume. Delete the
+      part-finished file from the app's model screen and start again. Check your
+      free space too &mdash; a full disk looks just like a network problem.</p>
+
+    <p><strong>It crashes as the model loads.</strong> Almost always memory.
+      Close everything else on the device and try again. If it's an older phone,
+      run it on your Mac instead.</p>
+
+    <p><strong><code>flutter devices</code> can't see the phone.</strong> Try a
+      different cable before anything else.</p>
+
+    <p><strong>The build fails on Android.</strong> This app is arm64 only and
+      needs Android 11 or newer. An older phone or a 32-bit one won't run it.</p>
+
+    <p><strong>Nothing works and you're out of time.</strong> Come anyway and
+      pair up with someone. You'll still write the code.</p>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>The two-minute check</h2>
+    <p class="lede">Do this the night before.</p>
+    <pre>flutter --version   # 3.44 or newer
+flutter devices     # your phone is listed</pre>
+    <p>Then open the app and type <strong>I spent 450 on coffee</strong>. Once
+      it files, turn the wifi off and ask <strong>how much have I spent on
+      coffee</strong>.</p>
+    <p>You'll still get an answer.</p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <p style="margin:0">Build an AI Agent That Lives on Your Phone · DevFest Nepal 2026, Agents of Change Buildathon<br>
+    Station: Web, Mobile &amp; Applied AI</p>
+  </div>
+</footer>
+
+</body>
+</html>

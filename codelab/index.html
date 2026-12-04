@@ -1,0 +1,1438 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<title>Build an AI Agent That Lives on Your Phone — DevFest Nepal 2026</title>
+<meta name="description" content="Build an offline expense tracker that reads receipts. Eight steps, 35 minutes. DevFest Nepal 2026, Agents of Change Buildathon.">
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+:root{
+  --marigold:#F2B23E; --marigold-soft:#FDF2DC;
+  --brick:#E2543B; --brick-dark:#C33F29; --brick-soft:#FCEAE6;
+  --pine:#1E4B2C; --hill:#6FA03C; --hill-soft:#EDF4E2;
+  --river:#2E6BE6; --river-soft:#E4EDFD;
+  /* Nothing here is pure white. A card is a shade LIGHTER than the page,
+     never brighter-than-white against it — that is what made the first
+     pass look like boxes floating on cream instead of paper on a desk. */
+  --paper:#FBF7EF; --card:#FFFDF8; --sand:#F3EBDC; --sand-deep:#E9DFCB;
+  --hairline:#E4D9C4;
+  --ink:#241F1B; --ink-2:#4A4138; --ink-3:#6E655C;
+  --font:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,'SF Mono',Menlo,monospace;
+  --r-md:16px; --r-lg:24px; --r-pill:999px;
+  --lift-1:0 1px 2px rgba(36,31,27,.06),0 4px 12px rgba(36,31,27,.05);
+  --lift-2:0 2px 4px rgba(36,31,27,.06),0 12px 32px rgba(36,31,27,.10);
+  --lift-3:0 8px 16px rgba(36,31,27,.08),0 30px 60px rgba(36,31,27,.14);
+  --ease:cubic-bezier(.2,.8,.2,1);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font);
+  font-size:17px;line-height:1.65;-webkit-font-smoothing:antialiased}
+.wrap{max-width:780px;margin:0 auto;padding:0 24px}
+h1,h2,h3{letter-spacing:-.02em}
+a{color:var(--river);font-weight:600;text-decoration:none}
+a:hover{text-decoration:underline}
+p{margin:0 0 16px;color:var(--ink-2)}
+
+/* ---------- sticky progress ---------- */
+.flagbar{position:sticky;top:0;z-index:50;background:rgba(251,247,239,.94);
+  backdrop-filter:blur(10px);border-bottom:1px solid var(--hairline)}
+.flagbar .inner{max-width:780px;margin:0 auto;padding:10px 24px;
+  display:flex;align-items:center;gap:14px}
+.flags{display:flex;gap:4px;flex:1}
+/* Every flag carries its own colour from the start, faded; earning one
+   brings it to full strength and thickens the cloth. A real prayer-flag
+   string runs blue-white-red-green-yellow, but white cloth on warm paper
+   reads as a hole however you outline it, so the second flag is plum. */
+.flags i{flex:1;height:9px;border-radius:var(--r-pill);transform-origin:center;
+  transition:background .45s var(--ease),transform .45s var(--ease),
+             box-shadow .45s var(--ease)}
+.flags i:nth-child(1){background:#2E6BE6}
+.flags i:nth-child(2){background:#8E6BA8}
+.flags i:nth-child(3){background:#E2543B}
+.flags i:nth-child(4){background:#6FA03C}
+.flags i:nth-child(5){background:#F2B23E}
+.flagbar b{font-size:13px;font-weight:700;color:var(--ink-3);white-space:nowrap}
+
+/* ---------- hero ---------- */
+.hero{background:var(--river);color:#fff;padding:64px 0 52px}
+.hero h1{font-size:clamp(34px,6.2vw,54px);line-height:1.04;font-weight:800;margin:0 0 14px}
+.hero p{color:rgba(255,253,248,.92);font-size:19px;max-width:54ch}
+.hero .pill{margin-bottom:20px}
+.pill{display:inline-flex;gap:8px;align-items:center;background:rgba(255,253,248,.18);
+  color:#fff;font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;
+  padding:7px 14px;border-radius:var(--r-pill);margin-bottom:20px}
+.hero-card{background:var(--marigold);border-radius:var(--r-lg);box-shadow:var(--lift-2);
+  overflow:hidden;margin:28px 0 0;position:relative;z-index:2}
+.hero-card svg,.hero-card img{display:block;width:100%;height:auto}
+
+section{padding:72px 0}
+section.first{padding-top:72px}
+.sand{background:var(--sand)}
+h2{font-size:clamp(26px,4vw,34px);line-height:1.15;font-weight:800;margin:0 0 10px}
+.lede{font-size:19px;color:var(--ink-2);margin-bottom:28px}
+.eyebrow{font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--brick);margin:0 0 8px}
+
+/* ---------- passport ---------- */
+.passport{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin:28px 0 0}
+@media (max-width:620px){.passport{grid-template-columns:repeat(3,1fr)}}
+.stamp{perspective:1000px;aspect-ratio:4/5}
+.stamp .inner{position:relative;width:100%;height:100%;
+  transition:transform var(--t-flip,700ms) var(--ease);transform-style:preserve-3d}
+.stamp.done .inner{transform:rotateY(180deg)}
+.stamp .face{position:absolute;inset:0;backface-visibility:hidden;border-radius:var(--r-md);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;padding:12px;border:1px solid var(--hairline);background:var(--card)}
+/* The back of a passport page is not a coloured tile, it is the page with a
+   stamp inked onto it. Same paper both sides, a faint tint to show it has
+   been used, and the real stamp pressed on top. */
+.stamp .back{transform:rotateY(180deg)}
+.stamp .n{font-size:12px;font-weight:800;color:var(--ink-3);letter-spacing:.06em}
+.stamp .t{font-size:13.5px;font-weight:700;margin-top:6px;line-height:1.3;color:var(--ink-2)}
+.stamp .ink{width:76px;height:76px;display:block}
+.stamp .back .t{margin-top:4px;color:var(--ink-2)}
+.stamp:nth-child(1) .back{background:var(--river-soft);border-color:#C6D9F9}
+.stamp:nth-child(2) .back{background:#F0E9F6;border-color:#DCCDE8}
+.stamp:nth-child(3) .back{background:var(--brick-soft);border-color:#F2C4BA}
+.stamp:nth-child(4) .back{background:var(--hill-soft);border-color:#CFE0B8}
+.stamp:nth-child(5) .back{background:var(--marigold-soft);border-color:#EBD6A8}
+
+/* ---------- steps ---------- */
+.step{border:1px solid var(--hairline);border-radius:var(--r-lg);background:var(--card);
+  padding:28px;margin-bottom:18px;scroll-margin-top:90px}
+.step.is-done{border-color:#CFE0B8;background:var(--hill-soft)}
+.step-head{display:flex;gap:14px;align-items:flex-start;margin-bottom:6px}
+.badge{flex:0 0 36px;height:36px;border-radius:50%;display:grid;place-items:center;
+  font-weight:800;font-size:15px;background:var(--marigold-soft);color:var(--pine)}
+.step.is-done .badge{background:var(--hill);color:#fff}
+.step h3{font-size:20px;margin:4px 0 0;font-weight:800}
+.mins{font-size:12.5px;font-weight:600;color:var(--ink-3);background:var(--sand);
+  padding:3px 10px;border-radius:var(--r-pill);margin-left:auto;white-space:nowrap}
+
+pre{background:var(--pine);color:#EAF2E6;border-radius:var(--r-md);padding:16px 18px;
+  overflow-x:auto;margin:14px 0;font-family:var(--mono);font-size:14px;line-height:1.7;
+  position:relative}
+code{font-family:var(--mono);font-size:.92em}
+p code,li code{background:var(--sand);padding:2px 6px;border-radius:6px;color:var(--ink);
+  overflow-wrap:anywhere}
+.copy{position:absolute;top:10px;right:10px;background:rgba(255,253,248,.14);color:#EAF2E6;
+  border:0;border-radius:8px;padding:5px 10px;font-size:12px;font-weight:700;cursor:pointer;
+  font-family:var(--font)}
+.copy:hover{background:rgba(255,253,248,.26)}
+
+/* ---------- prove it ---------- */
+.prove{margin-top:18px;border-top:1px dashed var(--hairline);padding-top:16px}
+.prove .q{font-size:14.5px;font-weight:600;color:var(--ink-2);margin-bottom:0}
+.prove .q::before{content:'Check it works';display:block;font-size:11px;font-weight:800;
+  letter-spacing:.07em;text-transform:uppercase;color:var(--hill);margin-bottom:6px}
+.btn{display:inline-flex;align-items:center;gap:9px;background:var(--brick);color:#fff;
+  border:0;border-radius:var(--r-md);padding:13px 20px;font-size:15px;font-weight:700;
+  font-family:var(--font);cursor:pointer;transition:transform .14s var(--ease),background .2s}
+.btn:hover{background:var(--brick-dark);transform:translateY(-1px)}
+.btn.ghost{background:transparent;color:var(--ink-3);border:1px solid var(--hairline)}
+.btn.ghost:hover{background:var(--sand);color:var(--ink)}
+.btn[disabled]{opacity:.5;cursor:default;transform:none}
+.done-note{display:none;align-items:center;gap:10px;font-weight:700;color:#3C6B1E}
+.step.is-done .done-note{display:flex}
+.step.is-done .prove .btn.main{display:none}
+/* Every stamp has to be reversible. Clicking the big button is the kind of
+   thing people do by accident while scrolling, and a workshop page that
+   cannot be un-done is a page people stop trusting. */
+.undo{background:none;border:0;padding:0;margin-left:2px;cursor:pointer;
+  font-family:var(--font);font-size:13.5px;font-weight:700;color:var(--ink-3);
+  text-decoration:underline;text-underline-offset:3px}
+.undo:hover{color:var(--brick)}
+.resetbtn{background:none;border:1px solid var(--hairline);border-radius:var(--r-pill);
+  padding:4px 11px;cursor:pointer;font-family:var(--font);font-size:12.5px;
+  font-weight:700;color:var(--ink-3);white-space:nowrap}
+.resetbtn:hover{border-color:var(--brick);color:var(--brick)}
+.resetbtn[hidden]{display:none}
+
+/* ---------- the idea, before the code ----------
+   Every step explains the thing before it asks anybody to paste it. The
+   rule is lifted off the left edge rather than boxed, so it reads as part
+   of the step rather than as an aside you can skip. */
+.concept{border-left:3px solid var(--marigold);padding:2px 0 2px 18px;margin:16px 0 22px}
+.concept .label{font-size:11.5px;font-weight:800;letter-spacing:.07em;
+  text-transform:uppercase;color:var(--brick);margin:0 0 8px}
+.concept p{margin:0 0 12px}
+.concept p:last-child{margin-bottom:0}
+.concept ul{margin:0 0 12px;padding:0;list-style:none}
+.concept li{position:relative;padding-left:16px;margin-bottom:7px;color:var(--ink-2)}
+.concept li::before{content:'';position:absolute;left:0;top:10px;width:5px;height:5px;
+  border-radius:50%;background:var(--sand-deep)}
+.concept li b{color:var(--ink)}
+
+/* ---------- file banner ----------
+   A codelab goes wrong when people lose track of which file they are in, so
+   every code block that belongs to a file says so above it. */
+.file{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:22px 0 0;
+  font-size:14.5px;color:var(--ink-2)}
+.file span{font-size:11px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;
+  background:var(--river-soft);color:#1E4B8C;border:1px solid #C6D9F9;
+  padding:3px 9px;border-radius:var(--r-pill)}
+.file code{background:var(--sand);padding:3px 8px;border-radius:6px;color:var(--ink);
+  font-size:13.5px;word-break:break-all}
+
+/* ---------- goal / failure lists ---------- */
+.goals{margin:0 0 18px;padding:0;list-style:none}
+.goals li{position:relative;padding:0 0 0 22px;margin-bottom:11px;color:var(--ink-2)}
+.goals li::before{content:'';position:absolute;left:0;top:9px;width:8px;height:8px;
+  border-radius:50%;background:var(--marigold)}
+.goals b{color:var(--ink)}
+
+/* ---------- callouts ---------- */
+.note{border-radius:var(--r-md);padding:18px 20px;margin:18px 0;border:1px solid}
+.note p:last-child{margin-bottom:0}
+.note.warm{background:var(--marigold-soft);border-color:#EBD6A8}
+.note.cool{background:var(--river-soft);border-color:#C6D9F9}
+.note.green{background:var(--hill-soft);border-color:#CFE0B8}
+.note.red{background:var(--brick-soft);border-color:#F2C4BA}
+
+/* ---------- doctor ---------- */
+.doctor textarea{width:100%;min-height:190px;border:1px solid var(--hairline);
+  border-radius:var(--r-md);padding:16px;font-family:var(--mono);font-size:13.5px;
+  line-height:1.6;background:var(--card);color:var(--ink);resize:vertical}
+.doctor textarea:focus{outline:2px solid var(--river);outline-offset:1px}
+.findings{margin-top:16px;display:grid;gap:8px}
+.finding{display:flex;gap:11px;align-items:flex-start;padding:13px 15px;
+  border-radius:var(--r-md);font-size:14.5px;line-height:1.5;border:1px solid}
+.finding.bad{background:var(--brick-soft);border-color:#F2C4BA;color:#8A2C19}
+.finding.warn{background:var(--marigold-soft);border-color:#EBD6A8;color:#7A5410}
+.finding.good{background:var(--hill-soft);border-color:#CFE0B8;color:#3C6B1E}
+.finding b{display:block}
+
+/* ---------- who made this ----------
+   On the hero, over cobalt. It is her workshop; her face and her name travel
+   with the page when someone sends it on. */
+.byline{display:flex;align-items:center;gap:14px;margin:26px 0 0}
+.byline img{width:54px;height:54px;border-radius:50%;object-fit:cover;
+  border:2px solid rgba(255,253,248,.55);flex:0 0 54px}
+.byline .who{line-height:1.35}
+.byline .who b{display:block;font-size:16.5px;color:#FFFDF8;font-weight:800}
+.byline .who span{display:block;font-size:14px;color:rgba(255,253,248,.82)}
+.byline a{color:#FFFDF8;text-decoration:underline;text-underline-offset:3px}
+
+/* ---------- share card ---------- */
+.sharewrap{display:grid;gap:18px;justify-items:center}
+
+/* The card has two sides. Front is the brag — your name, your stamps. Back is
+   the useful bit: what is actually on the phone and how to build it again
+   next weekend. Clicking turns it over. */
+.flipdeck{width:100%;max-width:520px;perspective:1800px;cursor:pointer;
+  -webkit-tap-highlight-color:transparent}
+.flipinner{position:relative;width:100%;aspect-ratio:1000/560;
+  transform-style:preserve-3d;transition:transform 760ms var(--ease)}
+.flipdeck.flipped .flipinner{transform:rotateY(180deg)}
+.flipdeck .face{position:absolute;inset:0;width:100%;height:100%;
+  backface-visibility:hidden;-webkit-backface-visibility:hidden;
+  border-radius:var(--r-lg);box-shadow:var(--lift-3);display:block}
+.flipdeck .face.back{transform:rotateY(180deg)}
+.turnhint{display:inline-flex;align-items:center;gap:8px;font-size:13.5px;
+  font-weight:700;color:var(--ink-3);background:var(--card);
+  border:1px solid var(--hairline);border-radius:var(--r-pill);padding:7px 15px}
+.turnhint .arrow{display:inline-block;transition:transform .5s var(--ease)}
+.flipdeck.flipped + .turnhint .arrow{transform:rotate(180deg)}
+.nameinput{width:100%;max-width:340px;border:1px solid var(--hairline);border-radius:var(--r-md);
+  padding:13px 16px;font-family:var(--font);font-size:16px;text-align:center;background:var(--card)}
+
+footer{background:var(--pine);color:#D7E4D2;padding:56px 0;font-size:15px}
+footer a{color:var(--marigold)}
+
+/* ---------- confetti ---------- */
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:99}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition-duration:1ms!important}}
+</style>
+</head>
+<body>
+
+<div class="flagbar">
+  <div class="inner">
+    <div class="flags" id="flags"><i></i><i></i><i></i><i></i><i></i></div>
+  </div>
+</div>
+
+<header class="hero">
+  <div class="wrap">
+    <span class="pill">DevFest Nepal 2026 &middot; Agents of Change Buildathon</span>
+    <h1>Build an expense tracker that reads receipts</h1>
+    <p>Eight steps, around thirty-five minutes. You write four Dart functions
+       and hand them to a language model that never leaves the phone.</p>
+  </div>
+</header>
+
+<section class="first">
+  <div class="wrap">
+    <h2>What you're building</h2>
+    <p class="lede">Tally. You tell it what you spent, or you photograph a
+      bill, and it keeps the ledger.</p>
+    <p>Three things have to work by the end:</p>
+    <ul class="goals">
+      <li><b>&ldquo;I spent 450 on coffee&rdquo;</b> files one expense.</li>
+      <li><b>A photo of a restaurant bill</b> files one expense per line, and
+        tells you whether the lines add up to the total printed on the
+        paper.</li>
+      <li><b>&ldquo;How much have I spent on coffee?&rdquo;</b> gets an answer
+        out of your own data.</li>
+    </ul>
+    <p>The model does none of that. It reads, and it picks which of your
+      functions to call and with what arguments. Your Dart does the work
+      &mdash; and decides what to refuse, which turns out to be most of the
+      job.</p>
+
+    <div class="note green">
+      <p><strong>If you skipped the setup page</strong>, pair up with someone
+      who didn't. The 2.6&nbsp;GB download won't finish inside the session.</p>
+    </div>
+  </div>
+</section>
+
+<section class="sand">
+  <div class="wrap">
+    <h2>Get the starter</h2>
+    <p>Everything lives in one repository:
+      <a href="https://github.com/jakansha2001/tally">github.com/jakansha2001/tally</a>.
+      If you did the setup page you already have it and the model is already on
+      the device &mdash; just switch to the workshop branch:</p>
+    <pre><button class="copy">copy</button>cd tally
+git fetch
+git checkout codelab-start
+flutter pub get
+flutter run</pre>
+    <p>Starting from nothing, it's one line more:</p>
+<pre><button class="copy">copy</button>git clone -b codelab-start https://github.com/jakansha2001/tally.git
+cd tally
+flutter pub get
+flutter run</pre>
+    <div class="note warm">
+      <p>Cloning now means downloading the 2.6&nbsp;GB model on venue wifi,
+      which will not finish inside the session. Pair up with someone who did
+      the setup page and build on their machine &mdash; you'll still write
+      every line.</p>
+    </div>
+    <p>The app opens on an empty ledger. Type something and send it, and
+      nothing happens. That's right: the screen is finished, the agent isn't.</p>
+    <p>What the branch is missing is two files in <code>lib/expenses/</code>
+      and three empty methods at the top of
+      <code>lib/screens/expense_screen.dart</code>. Everything from
+      <code>build()</code> down in that file is interface you don't have to
+      write.</p>
+    <p>Leave <code>flutter run</code> going in the terminal. Every step ends
+      with a <strong>hot restart</strong> &mdash; capital <code>R</code> in
+      that terminal, not lowercase. Lowercase <code>r</code> is hot reload,
+      which keeps the running state, and almost everything you're about to
+      change happens once when the screen is created. Capital <code>R</code>
+      throws the state away and starts the screen again, without rebuilding
+      the app.</p>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+
+    <div class="step" id="s1">
+      <div class="step-head">
+        <div class="badge">1</div>
+        <div><h3>Declare one function</h3></div>
+        <span class="mins">4 min</span>
+      </div>
+      <div class="concept">
+        <p class="label">What a tool actually is</p>
+        <p>A language model can only produce text. It can't open your
+          database, read a file or add a row to a list. So &ldquo;giving a
+          model tools&rdquo; means something much narrower than it sounds.</p>
+        <p>You write an ordinary Dart function. Then you write a
+          <em>description</em> of it, and that description travels into the
+          conversation alongside whatever the user typed. When the model
+          decides your function is the right one, it doesn't call it &mdash;
+          it can't. It writes out the function's name and the arguments it
+          thinks you want, and stops. Your code reads that, runs the real
+          function, and hands the result back.</p>
+        <p>That round trip is all &ldquo;function calling&rdquo; means, and an
+          agent is just a model doing it with your functions.</p>
+        <p>One declaration &mdash; a <code>Tool</code> &mdash; is three
+          parts:</p>
+        <ul>
+          <li><b>name</b> &mdash; the string the model writes when it wants
+            this one. Match it exactly in your code later.</li>
+          <li><b>description</b> &mdash; the only thing the model will ever
+            read about what your function does. It never sees your Dart.</li>
+          <li><b>parameters</b> &mdash; the arguments, written as JSON Schema:
+            <code>'type': 'object'</code>, one entry under
+            <code>properties</code> per argument, and <code>required</code>
+            listing the ones it isn't allowed to leave out.</li>
+        </ul>
+      </div>
+      <p class="file"><span>new file</span> <code>lib/expenses/expense_tools.dart</code></p>
+      <p>Start with one function, and nothing that runs it.</p>
+<pre><button class="copy">copy</button>import 'package:flutter_edge_ai/flutter_edge_ai.dart';
+
+/// The functions the model is allowed to call.
+abstract final class ExpenseTools {
+  static const declarations = &lt;Tool&gt;[
+    Tool(
+      name: 'save_expense',
+      description:
+          'Record one thing the user spent money on. For "I spent 450 on '
+          'coffee" call it with amount 450 and item "coffee".',
+      parameters: {
+        'type': 'object',
+        'properties': {
+          'amount': {
+            'type': 'number',
+            'description': 'How much, as a plain number. No currency symbol.',
+          },
+          'item': {
+            'type': 'string',
+            'description': 'What it was for, in one or two words.',
+          },
+        },
+        'required': ['amount', 'item'],
+      },
+    ),
+  ];
+}</pre>      <p>Now read the description again, because it's the part that decides
+        whether any of this works.</p>
+      <p>It isn't a comment for the next developer. It's documentation for a
+        reader who will never see your code, has no way to ask a follow-up
+        question, and gets one shot at deciding whether this is the function
+        it wants. That makes it <strong>a prompt, not a comment</strong>. You
+        can change how this app behaves by rewording that string, with no
+        retraining and nothing to configure &mdash; and when an agent does
+        something daft, it's the first place to look.</p>
+      <p>Which is why there's a worked example inside it: <em>&ldquo;I spent
+        450 on coffee&rdquo; &rarr; amount 450, item &ldquo;coffee&rdquo;</em>.
+        A 2&nbsp;GB model matches a literal example far more reliably than it
+        reasons about an abstraction, so give it one.</p>
+      <p>The little descriptions on each argument are prompts too, and they
+        earn their keep. <code>'No currency symbol'</code> is in there because
+        without it the amount comes back as <code>&quot;Rs 450&quot;</code>,
+        and <code>'in one or two words'</code> is there because otherwise the
+        item is a whole sentence and your ledger reads like a diary.</p>
+      <div class="note cool">
+        <p>Nothing runs yet, and nothing will until step 4. All you have is
+        a description of a function, sitting in a list. That's genuinely all a
+        tool is at this stage.</p>
+      </div>
+
+    </div>
+
+    <div class="step" id="s2">
+      <div class="step-head">
+        <div class="badge">2</div>
+        <div><h3>Run the call</h3></div>
+        <span class="mins">5 min</span>
+      </div>
+      <div class="concept">
+        <p class="label">What arrives when the model &ldquo;calls&rdquo; something</p>
+        <p>In a moment you'll hand the library a callback, and every time the
+          model asks for a function it gives you one
+          <code>FunctionCallResponse</code>. Two fields matter:</p>
+        <ul>
+          <li><b><code>call.name</code></b> &mdash; a <code>String</code>. The
+            name the model wrote. It usually matches one of yours.</li>
+          <li><b><code>call.args</code></b> &mdash; a
+            <code>Map&lt;String, Object?&gt;</code>, decoded from JSON the
+            model generated. Nothing has checked it against your schema.</li>
+        </ul>
+        <p>That last point is the one to hold on to. The model is a text
+          generator. It writes something shaped like a call, and your code
+          receives whatever it wrote &mdash; which is <em>usually</em> what
+          you asked for and occasionally isn't. So the function below treats
+          its own arguments the way you'd treat a form submitted by a
+          stranger.</p>
+        <p>What you <em>return</em> matters just as much: that map goes back
+          into the conversation as this function's result, and the model reads
+          it before deciding what to do next. It isn't a log line. It's the
+          next thing the model sees.</p>
+      </div>
+      <p class="file"><span>edit</span> <code>lib/expenses/expense_tools.dart</code> — add this inside the class</p>
+      <p>So here is the thing that does the actual work:</p>
+<pre><button class="copy">copy</button>  /// Runs one call and never throws.
+  static Future&lt;Map&lt;String, dynamic&gt;&gt; run(
+    FunctionCallResponse call,
+    ExpenseStore store,
+  ) async {
+    try {
+      switch (call.name) {
+        case 'save_expense':
+          final amount = parseAmount(call.args['amount']);
+          final item = '${call.args['item'] ?? ''}'.trim();
+          if (amount == null) {
+            return {'error': "I couldn't read an amount from that"};
+          }
+          if (item.isEmpty) return {'error': 'No idea what that was for'};
+          final e = await store.add(amount, item);
+          if (e == null) return {'error': 'That did not look like a purchase'};
+          return {'saved': e.item, 'amount': e.money, 'total': store.count};
+
+        default:
+          return {'error': 'There is no tool called ${call.name}'};
+      }
+    } on Exception catch (e) {
+      return {'error': 'That did not work: $e'};
+    }
+  }
+
+  /// The model sends `450`, and also `"450"`, and sometimes `"Rs. 450"`.
+  static double? parseAmount(Object? raw) {
+    if (raw is num) return raw.toDouble() &gt; 0 ? raw.toDouble() : null;
+    final m = RegExp(r'\d[\d,]*(?:\.\d+)?').firstMatch('$raw');
+    if (m == null) return null;
+    final v = double.tryParse(m.group(0)!.replaceAll(',', ''));
+    return (v != null &amp;&amp; v &gt; 0) ? v : null;
+  }</pre>      <p>And one import at the top of the file:</p>
+<pre><button class="copy">copy</button>import 'expense_store.dart';</pre>      <p>It's a switch statement. That's the whole mechanism &mdash; there is
+        no magic between the model naming a function and your Dart running
+        one. Two details are worth slowing down for.</p>
+      <p><strong>It returns errors, it doesn't throw them.</strong> If a tool throws, the turn dies and the model never finds out what went wrong, so it can't tell you either &mdash; you get silence and a spinner. An <code>error</code> key goes back into the conversation, and the model can say something useful about it.</p>
+      <p><strong>And <code>parseAmount</code> is not as dull as it looks.</strong> The arguments come back as JSON, so an amount arrives as a number most of the time and as a string the rest of the time. The obvious fix is to strip everything that isn't a digit &mdash; which turns <code>"Rs. 450"</code> into <code>".450"</code>, and that parses perfectly happily as <strong>0.45</strong>. A thousand-fold error that nothing downstream would ever catch. So pull out the first run of characters that actually looks like a number, and return <code>null</code> rather than a guess.</p>
+      <div class="note red">
+        <p>This is the shape of the whole workshop. The model isn't malicious or broken; it's doing something reasonable with a photograph, and the consequences land in your data. Every guard you write from here on is ordinary defensive Dart.</p>
+      </div>
+
+    </div>
+
+    <div class="step" id="s3">
+      <div class="step-head">
+        <div class="badge">3</div>
+        <div><h3>Open a chat, and hand it the tools</h3></div>
+        <span class="mins">4 min</span>
+      </div>
+      <div class="concept">
+        <p class="label">Model, chat, instruction &mdash; three different things</p>
+        <p>They're easy to blur together, and the whole of this step is about
+          which one you're configuring.</p>
+        <ul>
+          <li><b>The model</b> is the 2.6&nbsp;GB of weights sitting on the
+            device. Loading it is slow and expensive, so the app does it once
+            and shares it.</li>
+          <li><b>A chat</b> is one conversation running on top of that model
+            &mdash; its own history, its own tools, its own settings. It costs
+            almost nothing. A screen opens one, uses it, closes it.</li>
+          <li><b>The system instruction</b> is a block of text pinned to the
+            top of that conversation, ahead of anything the user types. The
+            user never sees it. It's where standing orders go: what this
+            assistant is for, and what it should do in situations you can
+            predict.</li>
+        </ul>
+        <p>So the tools you declared in step 1 get attached <em>here</em>, to
+          the conversation &mdash; not to the model. Another screen could open
+          its own chat on the same weights with completely different
+          functions.</p>
+      </div>
+      <p class="file"><span>edit</span> <code>lib/screens/expense_screen.dart</code> — the <code>STEP 3</code> comment in <code>_start()</code></p>
+      <p>Replace the plain <code>openChat</code> call with this one:</p>
+<pre><button class="copy">copy</button>      final chat = await GemmaService.instance.openChat(
+        tools: ExpenseTools.declarations,
+        supportImage: true,
+        systemInstruction:
+            'You keep a running record of what the user spends.\n'
+            '- When they mention a purchase, call save_expense.\n'
+            '- Always call a tool rather than describing what you would do.',
+        temperature: 0.2,
+      );</pre>      <p>And the import:</p>
+<pre><button class="copy">copy</button>import 'package:tally/expenses/expense_tools.dart';</pre>      <p><code>supportImage: true</code> goes in now, even though you don't
+        take a photograph until step 6. Media flags are decided when the
+        weights load, so changing one later closes the model and loads it
+        again &mdash; 2.6&nbsp;GB read off the disk, while thirty people
+        watch.</p>
+      <p><code>temperature</code> is how adventurous the model is allowed to
+        be. Generating text means repeatedly picking the next token, and
+        temperature decides how often it picks something other than the
+        likeliest candidate. High (0.7&ndash;1.0) is for writing, where you
+        want variety and surprise. This app reads numbers off a photograph
+        and does arithmetic with them, so you want the likeliest answer every
+        single time: <strong>0.2</strong>.</p>
+      <p>And that last instruction line looks like filler and isn't. A small
+        model's favourite failure is to <em>narrate</em> &mdash; &ldquo;Sure,
+        I've saved that for you!&rdquo; &mdash; with no call behind it and
+        nothing in your ledger. Spell it out.</p>
+      <div class="note cool">
+        <p>Two more arguments are set for you inside
+        <code>lib/gemma/gemma_service.dart</code>, and both are easy to lose a
+        morning to. <code>supportsFunctionCalls: tools.isNotEmpty</code> turns
+        the feature on at all. And <code>modelType: ModelType.gemma4</code>
+        tells the library which prompt format this model expects &mdash; every
+        family wraps the conversation in its own special tokens, and Gemma 4's
+        are not the ones an older Gemma uses. Get it wrong and the chat still
+        answers you in sentences. It just never calls anything, and nothing
+        anywhere says why.</p>
+      </div>
+      <div class="prove">
+        <div class="q">Hot restart. The app still loads, and sending still does nothing &mdash; <code>_send</code> is empty.</div>
+      </div>
+
+    </div>
+
+    <div class="step" id="s4">
+      <div class="step-head">
+        <div class="badge">4</div>
+        <div><h3>Send a message and run the loop</h3></div>
+        <span class="mins">6 min</span>
+      </div>
+      <div class="concept">
+        <p class="label">One message, several round trips</p>
+        <p>You might expect sending a message to be one request and one
+          answer. With tools it isn't. A single sentence from the user can
+          take several passes, and the library calls each pass a
+          <strong>tool turn</strong>:</p>
+        <ul>
+          <li>You add the user's message to the conversation.</li>
+          <li>The model reads it, along with your system instruction and every
+            tool description, and produces either words or a call.</li>
+          <li>If it's a call, your <code>onToolCall</code> runs the real
+            function and returns a map.</li>
+          <li>That map goes back into the conversation, the model reads it,
+            and we're back at the top &mdash; another call, or finally some
+            words.</li>
+        </ul>
+        <p>One receipt can go round that loop a dozen times. You watch it
+          happen through a stream: a <code>FunctionCallResponse</code> each
+          time it picks a function, and <code>TextResponse</code> tokens if it
+          ends up talking.</p>
+      </div>
+      <p class="file"><span>edit</span> <code>lib/screens/expense_screen.dart</code> — the whole of <code>_send()</code></p>
+<pre><button class="copy">copy</button>  Future&lt;void&gt; _send() async {
+    final chat = _chat;
+    final text = _input.text.trim();
+    if (chat == null || _busy || text.isEmpty) return;
+
+    _input.clear();
+    setState(() {
+      _busy = true;
+      _calls.clear();
+      _said = '';
+    });
+
+    final done = &lt;String&gt;[];
+    try {
+      await chat.addQueryChunk(Message.text(text: text, isUser: true));
+
+      await for (final r in chat.generateChatResponseWithTools(
+        maxToolTurns: 16,
+        isCancelled: () =&gt; !mounted,
+        onToolCall: (call) async {
+          final result = await ExpenseTools.run(call, _store);
+          done.add(_say(call.name, result));
+          return result;
+        },
+      )) {
+        if (!mounted) return;
+        if (r is FunctionCallResponse) {
+          setState(() =&gt; _calls.add('${r.name}(${_args(r.args)})'));
+        }
+      }
+    } catch (e) {
+      done.add('That did not work: $e');
+    } finally {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _said = done.isEmpty
+              ? "I can't do that one. Tell me what you spent."
+              : done.join('  ');
+        });
+      }
+    }
+  }</pre>      <p>Then paste this underneath it. It's the app's own wording for what each tool did, and it grows twice before the end:</p>
+<pre><button class="copy">copy</button>  String _say(String tool, Map&lt;String, dynamic&gt; r) {
+    if (r['error'] != null) return '${r['error']}.';
+    switch (tool) {
+      case 'save_expense':
+        return '${r['saved']} ${rs(num.tryParse('${r['amount']}') ?? 0)}';
+      default:
+        return 'Done.';
+    }
+  }</pre>      <p><code>addQueryChunk</code> is what puts the user's message into the
+        conversation. <code>generateChatResponseWithTools</code> is the loop
+        from the box above, and the <code>await for</code> is you watching it
+        go round.</p>
+      <p><code>maxToolTurns: 16</code> is the ceiling on those passes.
+        Generous, because a receipt is a dozen lines and every line is its own
+        call &mdash; but it has to be <em>there</em>. Without a limit, a
+        confused model and a woolly description will keep each other going
+        until the battery does.</p>
+      <p><code>isCancelled: () =&gt; !mounted</code> is how you get out. Somebody will navigate away in the middle of a receipt.</p>
+      <div class="note warm">
+        <p>Notice what <code>_said</code> is built from. Every word the user reads comes out of <code>done</code> &mdash; the app's record of what its own tools actually did. None of it is the model's prose. A model that narrates its own actions will cheerfully tell you it saved something it didn't, and in a ledger that's worse than useless.</p>
+      </div>
+      <div class="prove">
+        <div class="q">Hot restart and type <strong>I spent 450 on coffee</strong>. <code>&rarr; save_expense(amount: 450, item: coffee)</code> appears, and Rs&nbsp;450 lands in the list. <strong>That is an agent.</strong> Everything after this is making it trustworthy.</div>
+      </div>
+
+    </div>
+
+    <div class="step" id="s5">
+      <div class="step-head">
+        <div class="badge">5</div>
+        <div><h3>Two more functions</h3></div>
+        <span class="mins">4 min</span>
+      </div>
+      <div class="concept">
+        <p class="label">Why the menu stays short</p>
+        <p>Every tool description you write is sent to the model in full, on
+          every single turn, whether or not it's relevant. They cost context
+          and they cost attention: picking the right one out of four is easy,
+          out of forty is not, and a small model gets noticeably worse as the
+          list grows.</p>
+        <p>So the aim isn't one function per thing a user might say. It's the
+          smallest set of functions that covers everything &mdash; which is
+          why the next one, <code>total_spent</code>, answers both
+          &ldquo;how much have I spent&rdquo; and &ldquo;how much on
+          coffee&rdquo; instead of being split in two.</p>
+      </div>
+      <p class="file"><span>edit</span> <code>lib/expenses/expense_tools.dart</code> — two more declarations, two more cases</p>
+      <p>One function can file an expense but can't answer a question. Add these to <code>declarations</code>, after <code>save_expense</code>:</p>
+<pre><button class="copy">copy</button>    Tool(
+      name: 'list_expenses',
+      description:
+          'Show what has been spent recently. Use for "what have I spent", '
+          '"show my expenses", "what did I buy".',
+      parameters: {
+        'type': 'object',
+        'properties': &lt;String, dynamic&gt;{},
+        'required': &lt;String&gt;[],
+      },
+    ),
+
+    Tool(
+      name: 'total_spent',
+      description:
+          'Add up spending. Use for "how much have I spent". If they ask '
+          'about one thing — "how much on coffee" — pass item "coffee". '
+          'Leave item out for the overall total.',
+      parameters: {
+        'type': 'object',
+        'properties': {
+          'item': {
+            'type': 'string',
+            'description': 'Optional. Only count expenses matching this word.',
+          },
+        },
+        'required': &lt;String&gt;[],
+      },
+    ),</pre>      <p>And the two cases, in <code>run</code> above <code>default:</code></p>
+<pre><button class="copy">copy</button>        case 'list_expenses':
+          final recent = store.recent();
+          return {
+            'count': recent.length,
+            'entries': [for (final e in recent) '${e.item} ${e.money}'],
+          };
+
+        case 'total_spent':
+          final item = '${call.args['item'] ?? ''}'.trim();
+          if (item.isEmpty) {
+            return {'total': store.total.toStringAsFixed(0), 'of': 'everything'};
+          }
+          return {
+            'total': store.totalMatching(item).toStringAsFixed(0),
+            'of': item,
+            'count': store.matching(item).length,
+          };</pre>      <p>Two more branches in <code>_say</code>, in the screen:</p>
+<pre><button class="copy">copy</button>      case 'list_expenses':
+        final n = r['count'] as int? ?? 0;
+        return n == 0 ? 'Nothing recorded yet.' : 'Showing your last $n.';
+      case 'total_spent':
+        final of = r['of'];
+        final t = rs(num.tryParse('${r['total']}') ?? 0);
+        return of == 'everything' ? '$t altogether.' : '$t on $of.';</pre>      <p>And one line in the system instruction:</p>
+<pre><button class="copy">copy</button>'- When they ask what they have spent, call list_expenses or '
+'total_spent.\n'</pre>      <div class="note warm">
+        <p><strong>A tool with no arguments still needs the whole
+        schema.</strong> <code>list_expenses</code> takes nothing, so leaving
+        <code>parameters</code> out looks obviously right. Do it and
+        generation fails with <code>Failed to start streaming (code: 13)</code>,
+        which tells you precisely nothing and sends you looking in the wrong
+        place for an hour. Empty <code>properties</code>, empty
+        <code>required</code>, both still present.</p>
+      </div>
+      <p><code>total_spent</code> shows the other half of the schema: an
+        <em>optional</em> argument is simply one that appears in
+        <code>properties</code> and not in <code>required</code>. The model
+        may fill it in or leave it out, which is why the Dart starts by
+        checking whether <code>item</code> is empty. One function, two
+        questions, one fewer thing on the menu.</p>
+      <div class="prove">
+        <div class="q">Ask <strong>how much have I spent on coffee</strong>. You get <code>&rarr; total_spent(item: coffee)</code> and a figure.</div>
+      </div>
+
+    </div>
+
+    <div class="step" id="s6">
+      <div class="step-head">
+        <div class="badge">6</div>
+        <div><h3>Show it a receipt</h3></div>
+        <span class="mins">5 min</span>
+      </div>
+      <div class="concept">
+        <p class="label">A message that carries pixels</p>
+        <p>Gemma 4 is <em>multimodal</em>, which in practice means one thing:
+          a message can contain an image as well as words, and the model turns
+          that image into tokens the same way it turns your sentence into
+          tokens. From there it's all the same conversation. Nothing about
+          tools changes.</p>
+        <p>Tokens are worth a sentence of their own, because they are about to
+          become your constraint. A token is roughly a short piece of a word;
+          the model reads and writes in them, and a chat has a fixed
+          <strong>context window</strong> &mdash; 4,096 here &mdash; shared by
+          absolutely everything: your system instruction, all four tool
+          descriptions, the user's message, every call and every result, and
+          the picture. A photograph is expensive in tokens. Which is why the
+          code below shrinks it before it ever reaches the model.</p>
+      </div>
+      <p class="file"><span>edit</span> <code>lib/screens/expense_screen.dart</code> — <code>_attach()</code>, and three lines of <code>_send()</code></p>
+      <p>The camera button already exists; it calls an empty method. Fill it in:</p>
+<pre><button class="copy">copy</button>  Future&lt;void&gt; _attach() async {
+    final desktop = !kIsWeb &amp;&amp;
+        (Platform.isMacOS || Platform.isWindows || Platform.isLinux);
+    final picked = await _picker.pickImage(
+      source: desktop ? ImageSource.gallery : ImageSource.camera,
+      maxWidth: 1024,
+      maxHeight: 1024,
+      imageQuality: 85,
+    );
+    if (picked == null) return;
+    final bytes = await picked.readAsBytes();
+    if (mounted) setState(() =&gt; _receipt = bytes);
+  }</pre>      <p>That needs <code>dart:io</code> back at the top of the file:</p>
+<pre><button class="copy">copy</button>import 'dart:io';</pre>      <p>Now three changes in <code>_send</code>. Take the receipt at the top, and let the text be empty when there's a photograph:</p>
+<pre><button class="copy">copy</button>    final chat = _chat;
+    final receipt = _receipt;
+    var text = _input.text.trim();
+    if (chat == null || _busy || (text.isEmpty &amp;&amp; receipt == null)) return;
+    if (text.isEmpty) text = 'Here is a receipt. Record what is on it.';</pre>      <p>Clear it in the same <code>setState</code> that sets <code>_busy</code>:</p>
+<pre><button class="copy">copy</button>      _receipt = null;</pre>      <p>And send the bytes instead of just the words:</p>
+<pre><button class="copy">copy</button>      await chat.addQueryChunk(
+        receipt == null
+            ? Message.text(text: text, isUser: true)
+            : Message.withImage(text: text, imageBytes: receipt, isUser: true),
+      );</pre>      <p><code>Message.withImage</code> instead of
+        <code>Message.text</code>. That is the entire difference, and it works
+        because you opened the chat with <code>supportImage: true</code> back
+        in step 3.</p>
+      <p><code>maxWidth: 1024</code> is not cosmetic, for the reason in the
+        box above. Downscale at the picker, where it's one argument, rather
+        than discovering the context is full halfway down a receipt.</p>
+      <p>Last, the model needs to know how to read a bill. Add these to the system instruction:</p>
+<pre><button class="copy">copy</button>            '- When they send a receipt, call save_expense once for every '
+            'LINE ITEM on it. Tax or VAT is a line item too.\n'
+            '- A receipt line has several numbers: quantity, unit rate, then '
+            'the amount. Use the LAST number on the line, the one in the '
+            'Amount column. Quantity is a small whole number and is never '
+            'the amount.\n'
+            '- A number on its own line, such as after "Total Items", is a '
+            'count of things, not money. It belongs to no line item.\n'
+            '- Never save SubTotal, Total, Grand Total, Total Items or any '
+            'other summary row as an expense. Those are arithmetic, not '
+            'purchases.\n'</pre>      <p>One more, back in <code>expense_tools.dart</code>. The description you wrote in step 1 only knows about someone typing a sentence, so widen it:</p>
+      <p class="file"><span>edit</span> <code>lib/expenses/expense_tools.dart</code> &mdash; <code>save_expense</code>'s description</p>
+<pre><button class="copy">copy</button>          'Record one thing the user spent money on. For "I spent 450 on '
+          'coffee" call it with amount 450 and item "coffee".\n'
+          'On a receipt, call this once per line: a receipt listing '
+          'CHICKEN MOMO 300.00 and COKE 87.61 is two calls, not one. '
+          'Tax or VAT is its own line too, so the lines add up to the '
+          'grand total.',</pre>
+      <p>That is the same lever as the system instruction, pointed at one function instead of the conversation. The model reads a tool's description every time it considers calling it, so the place to say &ldquo;a receipt means many of these&rdquo; is right there, next to the function it means.</p>
+      <p>The column rule is there because a till receipt has three columns of numbers &mdash; quantity, rate, amount &mdash; and nothing on the paper says which one you want. The line below it matters too: the model reads top to bottom, so a stray number underneath a row gets attached to that row. The first time I ran this, a plate of chicken momos cost Rs&nbsp;6. Six was the item count, printed on the next line.</p>
+      <div class="note warm">
+        <p><strong>Vision and function calling in the same conversation is the unusual part.</strong> Nearly every example shows you one or the other: a chat that can see, or a chat that can call your code. One chat with <code>supportImage</code> <em>and</em> <code>tools</code> is what lets the model read the paper and act on what it read, in a single turn.</p>
+      </div>
+      <div class="prove">
+        <div class="q">Photograph a real bill &mdash; paper, not a screen. The lines land one at a time, each with its own <code>save_expense</code> call.</div>
+      </div>
+      <div class="note red">
+        <p><strong>And it will get something wrong.</strong> Mine saved <code>Grand Total</code> as though it were a dish, so the ledger counted the whole meal twice and the total came out at Rs&nbsp;2,100 for a Rs&nbsp;1,300 lunch. That's the last step, and it is not a prompting problem.</p>
+      </div>
+
+    </div>
+
+    <div class="step" id="s7">
+      <div class="step-head">
+        <div class="badge">7</div>
+        <div><h3>Don't trust what it read</h3></div>
+        <span class="mins">6 min</span>
+      </div>
+      <div class="concept">
+        <p class="label">Model output is untrusted input</p>
+        <p>This is the step people skip, and it's the one that decides whether
+          what you've built is a demo or a thing you'd actually use.</p>
+        <p>You already know how to treat a form a stranger filled in: you
+          don't trust the values, you validate them, and you reject the ones
+          that can't be right. A model's output is the same kind of thing. It
+          arrives in a well-defined shape, it's usually correct, and it is
+          never <em>guaranteed</em> correct &mdash; so the rules about what
+          counts as valid have to live in your code, where they run every
+          time, rather than in a sentence asking the model nicely.</p>
+      </div>
+      <p>Three things go wrong on one photograph, and none of them is the model misbehaving:</p>
+      <ul class="goals">
+        <li><b>Summary rows get saved as purchases.</b> On the paper,
+          <code>SUBTOTAL 1,154.00</code> and <code>CHICKEN MOMO 300.00</code>
+          are the same shape. Nothing distinguishes them except knowing what a
+          subtotal is.</li>
+        <li><b>A line gets read twice.</b> Two calls with the same name and the
+          same amount look exactly like two purchases.</li>
+        <li><b>A number comes from the wrong column.</b> It's still a number,
+          and it's still in roughly the right place.</li>
+      </ul>
+      <p>You can ask it not to, and it will mostly comply. Mostly, in a ledger, is the same as broken. So the app decides.</p>
+      <p class="file"><span>new file</span> <code>lib/expenses/receipt_turn.dart</code></p>
+<pre><button class="copy">copy</button>import 'expense.dart';
+
+/// What one turn did, so the app can check the model's work.
+///
+/// A receipt arrives as a dozen separate tool calls with no connection
+/// between them. Collecting them lets us do two things the model cannot be
+/// trusted to do itself: refuse a line twice, and compare the lines against
+/// the total printed on the receipt.
+class ReceiptTurn {
+  final List&lt;Expense&gt; saved = [];
+  final List&lt;String&gt; skipped = [];
+
+  double get sum =&gt; saved.fold(0, (s, e) =&gt; s + e.amount);
+
+  bool alreadyHave(String item, double amount) =&gt; saved.any((e) =&gt;
+      e.item.toLowerCase() == item.toLowerCase() &amp;&amp;
+      (e.amount - amount).abs() &lt; 0.005);
+}</pre>      <p class="file"><span>edit</span> <code>lib/expenses/expense_tools.dart</code> — the list the app refuses</p>
+<pre><button class="copy">copy</button>  /// Lines that appear on a receipt but are not things you bought.
+  ///
+  /// Matched on the whole name, not as a substring, so VAT and TAX — which
+  /// are real money — still get through.
+  static const _notAPurchase = {
+    'total', 'subtotal', 'sub total', 'grand total', 'total items',
+    'items', 'item total', 'net total', 'gross total', 'net', 'gross',
+    'amount', 'amount due', 'amount paid', 'balance', 'balance due',
+    'change', 'cash', 'card', 'payment', 'paid', 'tendered',
+    'qty', 'quantity', 'bill', 'invoice', 'tax invoice', 'round off',
+    'rounding', 'no of guests', 'table', 'bill no', 'pan no',
+  };
+
+  static String _normalise(String s) =&gt; s
+      .toLowerCase()
+      .replaceAll(RegExp(r'[^a-z0-9 ]'), ' ')
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim();
+
+  /// True when this looks like a summary row rather than a purchase.
+  static bool isSummaryLine(String item) {
+    final n = _normalise(item);
+    if (n.isEmpty) return true;
+    if (_notAPurchase.contains(n)) return true;
+    // "TOTAL ITEMS 6", "GRAND TOTAL :" and friends.
+    return _notAPurchase.any((w) =&gt; n == w || n.startsWith('$w '));
+  }</pre>      <p>Note what <code>isSummaryLine</code> does <em>not</em> do: it never
+        asks whether the name <em>contains</em> one of those words. Match on
+        substrings and <code>CASHEW NUTS</code> goes in the bin because it
+        contains &ldquo;cash&rdquo;, and so does <code>CARDAMOM TEA</code>,
+        which contains &ldquo;card&rdquo;. Whole name, or the first word
+        followed by a space &mdash; enough for <code>TOTAL ITEMS 6</code> and
+        <code>GRAND TOTAL :</code>, and nothing more.</p>
+      <p>Now give <code>run</code> the turn, and the two refusals. Change the signature:</p>
+<pre><button class="copy">copy</button>  static Future&lt;Map&lt;String, dynamic&gt;&gt; run(
+    FunctionCallResponse call,
+    ExpenseStore store,
+    ReceiptTurn turn,
+  ) async {</pre>      <p>And in the <code>save_expense</code> case, after the two existing checks and before <code>store.add</code>:</p>
+<pre><button class="copy">copy</button>          // Two things the model gets wrong and the app can simply refuse.
+          if (isSummaryLine(item)) {
+            turn.skipped.add(item);
+            return {
+              'skipped': item,
+              'why': 'that is a summary line, not a purchase',
+            };
+          }
+          if (turn.alreadyHave(item, amount)) {
+            turn.skipped.add(item);
+            return {'skipped': item, 'why': 'already recorded on this receipt'};
+          }</pre>      <p>Then record what did get saved, by changing the line that returns:</p>
+<pre><button class="copy">copy</button>          final e = await store.add(amount, item);
+          if (e == null) return {'error': 'That did not look like a purchase'};
+          turn.saved.add(e);
+          return {'saved': e.item, 'amount': e.money, 'total': store.count};</pre>      <p>The fourth and last function is the honest one. Add the declaration:</p>
+<pre><button class="copy">copy</button>    Tool(
+      name: 'check_total',
+      description:
+          'After saving every line of a receipt, call this once with the '
+          'grand total printed on it. Do NOT save the grand total as an '
+          'expense — this is how you report it.',
+      parameters: {
+        'type': 'object',
+        'properties': {
+          'amount': {
+            'type': 'number',
+            'description': 'The grand total printed on the receipt.',
+          },
+        },
+        'required': ['amount'],
+      },
+    ),</pre>      <p>and the case:</p>
+<pre><button class="copy">copy</button>        case 'check_total':
+          // The model read a dozen numbers off a photograph. One of them is
+          // eventually going to be wrong, and a ledger that is quietly wrong
+          // is worse than one that admits it.
+          final claimed = parseAmount(call.args['amount']);
+          if (claimed == null) return {'error': 'No total to check against'};
+          final diff = (turn.sum - claimed).abs();
+          return {
+            'receipt_says': claimed.toStringAsFixed(2),
+            'lines_add_to': turn.sum.toStringAsFixed(2),
+            'agrees': diff &lt; 0.5,
+            'out_by': diff.toStringAsFixed(2),
+          };</pre>      <p>That gives the model somewhere to put the grand total that isn't the ledger. It reads the number off the paper, your code adds up what it actually saved, and the two get compared. When they disagree, the app says so.</p>
+      <p class="file"><span>edit</span> <code>lib/screens/expense_screen.dart</code> — make the turn, pass it, report it</p>
+      <p>In <code>_send</code>, next to <code>final done = &lt;String&gt;[];</code></p>
+<pre><button class="copy">copy</button>    final turn = ReceiptTurn();</pre>      <p>pass it to the tool runner:</p>
+<pre><button class="copy">copy</button>          final result = await ExpenseTools.run(call, _store, turn);</pre>      <p>and extend <code>_say</code> &mdash; one line for the refusals, and the reconciliation:</p>
+<pre><button class="copy">copy</button>    if (r['skipped'] != null) return 'skipped ${r['skipped']}';</pre><pre><button class="copy">copy</button>      case 'check_total':
+        if (r['agrees'] == true) {
+          return 'Lines add up to the '
+              '${rs(num.tryParse('${r['receipt_says']}') ?? 0)} on the receipt.';
+        }
+        return 'Receipt says ${rs(num.tryParse('${r['receipt_says']}') ?? 0)} '
+            'but the lines come to ${rs(num.tryParse('${r['lines_add_to']}') ?? 0)} '
+            '— out by ${rs(num.tryParse('${r['out_by']}') ?? 0)}. Worth a look.';</pre>      <p>With the import:</p>
+<pre><button class="copy">copy</button>import 'package:tally/expenses/receipt_turn.dart';</pre>      <p>And one more line in the system instruction, so it knows to call it:</p>
+<pre><button class="copy">copy</button>'- When you have saved every line, call check_total once with the '
+'grand total printed on the receipt.\n'</pre>      <div class="note green">
+        <p>Look at what you actually just wrote: a set of strings, a
+        comparison, and a subtraction. No AI anywhere in it. That's the
+        point &mdash; the hard part of building on a model isn't the model,
+        it's deciding what your code will refuse to believe.</p>
+      </div>
+      <div class="prove">
+        <div class="q">Photograph the same bill again. You'll see <code>skipped Grand Total</code> in the call list, every real line in the ledger, and &ldquo;Lines add up to the Rs&nbsp;1,304 on the receipt.&rdquo;</div>
+      </div>
+
+    </div>
+
+    <div class="step" id="s8">
+      <div class="step-head">
+        <div class="badge">8</div>
+        <div><h3>Turn the wifi off</h3></div>
+        <span class="mins">2 min</span>
+      </div>
+      <div class="concept">
+        <p class="label">What &ldquo;on-device&rdquo; was actually for</p>
+        <p>Everything you wrote today would also work against a hosted API,
+          with roughly the same code. This last step is the difference, and
+          it's worth thirty seconds of your attention rather than being a
+          party trick at the end.</p>
+      </div>
+      <p>Airplane mode. Both toggles &mdash; wifi and mobile data.</p>
+      <p>Photograph a receipt. Ask what you've spent on coffee. Delete a line.</p>
+      <p>All of it still works, because none of it was going anywhere in the first place. Which matters more here than in most demos: a receipt is a picture of where you were, what you eat, and roughly what you earn. Nobody's server has a copy, because there is no server.</p>
+      <div class="note cool">
+        <p><code>git diff codelab-start main</code> is everything you just wrote, plus the tests. <code>main</code> is the finished app.</p>
+      </div>
+      <div class="prove">
+        <div class="q">Everything works with the radios off.</div>
+      </div>
+
+    </div>
+
+  </div>
+</section>
+
+<section class="sand">
+  <div class="wrap doctor">
+    <p class="eyebrow">Take this home</p>
+    <h2>Tool description doctor</h2>
+    <p class="lede">Paste in a tool from your own project and this will check it
+      against the mistakes that break small models. They're the ones I hit while
+      building this. It all runs in your browser, nothing gets uploaded.</p>
+
+    <textarea id="toolinput" spellcheck="false">{
+  "name": "send_message",
+  "description": "Sends a message",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "to": { "type": "string" },
+      "body": { "type": "string" }
+    },
+    "required": ["to", "body"]
+  }
+}</textarea>
+    <div style="margin-top:14px"><button class="btn" id="checkbtn">Check it</button></div>
+    <div class="findings" id="findings"></div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <p class="eyebrow">Which model next</p>
+    <h2>Picking one for your own project</h2>
+    <p class="lede">You built on Gemma 4 E2B because it can see. If your app
+      doesn't need that, you can go a lot smaller.</p>
+
+    <div style="overflow-x:auto">
+    <table style="width:100%;border-collapse:collapse;font-size:15px">
+      <tr style="text-align:left">
+        <th style="padding:12px 10px;border-bottom:1px solid var(--hairline);font-size:13px;text-transform:uppercase;letter-spacing:.03em;color:var(--ink-3)">Model</th>
+        <th style="padding:12px 10px;border-bottom:1px solid var(--hairline);font-size:13px;text-transform:uppercase;letter-spacing:.03em;color:var(--ink-3)">Size</th>
+        <th style="padding:12px 10px;border-bottom:1px solid var(--hairline);font-size:13px;text-transform:uppercase;letter-spacing:.03em;color:var(--ink-3)">What you get</th>
+      </tr>
+      <tr><td style="padding:12px 10px;border-bottom:1px solid var(--hairline);font-weight:700">FunctionGemma 270M</td><td style="padding:12px 10px;border-bottom:1px solid var(--hairline)">284 MB</td><td style="padding:12px 10px;border-bottom:1px solid var(--hairline)">Calls your functions and does nothing else &mdash; no chat, no photos. Fast, and runs on almost anything.</td></tr>
+
+      <tr><td style="padding:12px 10px;border-bottom:1px solid var(--hairline);font-weight:700">Qwen3 0.6B</td><td style="padding:12px 10px;border-bottom:1px solid var(--hairline)">345 MB</td><td style="padding:12px 10px;border-bottom:1px solid var(--hairline)">Small, with a 4,096-token context. Marked as supporting function calls; see the note below.</td></tr>
+
+      <tr><td style="padding:12px 10px;border-bottom:1px solid var(--hairline);font-weight:700">Gemma 4 E2B &larr;</td><td style="padding:12px 10px;border-bottom:1px solid var(--hairline)">2.59 GB</td><td style="padding:12px 10px;border-bottom:1px solid var(--hairline)"><strong>The one you used.</strong> The smallest that reads a photo <em>and</em> calls your code.</td></tr>
+
+      <tr><td style="padding:12px 10px;border-bottom:1px solid var(--hairline);font-weight:700">Gemma 4 E4B</td><td style="padding:12px 10px;border-bottom:1px solid var(--hairline)">3.66 GB</td><td style="padding:12px 10px;border-bottom:1px solid var(--hairline)">Same abilities, better answers. Needs a recent phone.</td></tr>
+
+      <tr><td style="padding:12px 10px;border-bottom:1px solid var(--hairline);font-weight:700">Gemma 3n E4B</td><td style="padding:12px 10px;border-bottom:1px solid var(--hairline)">4.92 GB</td><td style="padding:12px 10px;border-bottom:1px solid var(--hairline)">Bigger again. Realistically a desktop model.</td></tr>
+
+    </table>
+    </div>
+
+    <div class="note cool">
+      <p><strong>There is nothing in the middle if you want photos.</strong>
+      Between 345 MB and 2.59 GB the catalogue has plenty of models, and not
+      one of them can look at an image. If you're planning an on-device
+      feature, that gap is the first thing to find out about.</p>
+    </div>
+
+
+    <p>The full list, and which phone each one was tested on, is at
+      <a href="https://flutteredge.ai/docs/registry">flutteredge.ai/docs/registry</a>.</p>
+  </div>
+</section>
+
+<section class="sand" id="sharesection">
+  <div class="wrap sharewrap">
+    <h2 style="text-align:center">You built an agent</h2>
+    <p class="lede" style="text-align:center">Put your name on it.</p>
+    <input class="nameinput" id="yourname" placeholder="your name" maxlength="28">
+
+    <div class="flipdeck" id="flipdeck" role="button" tabindex="0"
+         aria-label="Turn the card over">
+      <div class="flipinner">
+        <canvas class="face front" id="cardFront" width="1000" height="560"></canvas>
+        <canvas class="face back"  id="cardBack"  width="1000" height="560"></canvas>
+      </div>
+    </div>
+    <span class="turnhint"><span class="arrow">⟳</span> <span id="turntext">there's something on the back</span></span>
+    <button class="btn" id="dl">Download this side</button>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <p style="color:#D7E4D2;margin-bottom:8px"><strong>Build an AI Agent That Lives on Your Phone</strong> — DevFest Nepal 2026, Agents of Change Buildathon</p>
+    <p style="color:#9FB79A;margin:0 0 8px">Station: Web, Mobile &amp; Applied AI ·
+      Want the long version? There's a 90-minute codelab at
+      <a href="https://akanshajain.dev/codelabs/on-device-ai/">akanshajain.dev</a></p>
+    <p style="color:#9FB79A;margin:0">Written and run by <strong style="color:#D7E4D2">Akansha Jain</strong> —
+      talks, codelabs and slides at <a href="https://akanshajain.dev">akanshajain.dev</a>.
+      If you got something out of this, there's more there.</p>
+  </div>
+</footer>
+
+<canvas id="confetti"></canvas>
+
+<script>
+/* The stamp-and-passport machinery used to live here: five stamps, progress
+   in localStorage, a reset button. It is gone on purpose. Nobody remembers
+   collecting a stamp; they remember what they built. The card at the bottom
+   is the thing worth taking away, so it is drawn once on load instead of
+   being unlocked. */
+/* ---------------- copy buttons ---------------- */
+document.querySelectorAll('.copy').forEach(b=>{
+  b.addEventListener('click',()=>{
+    const code=b.parentElement.textContent.replace(/^copy/,'').trim();
+    navigator.clipboard.writeText(code).then(()=>{
+      b.textContent='copied';setTimeout(()=>b.textContent='copy',1400);
+    });
+  });
+});
+
+/* ---------------- confetti ---------------- */
+const cc=document.getElementById('confetti'),cx=cc.getContext('2d');
+let bits=[];
+function size(){cc.width=innerWidth;cc.height=innerHeight}
+size();addEventListener('resize',size);
+const FLAG=['#2E6BE6','#8E6BA8','#E2543B','#6FA03C','#F2B23E'];
+let running=false;
+
+/* One puff looked apologetic. A stamp now gets a proper handful, and the
+   fifth gets three cannons — left, centre, right — a beat apart, with
+   squares, discs and long streamers mixed in. */
+function spray(x,y,n,power){
+  for(let i=0;i<n;i++){
+    const kind=Math.random();
+    bits.push({
+      x,y,
+      vx:(Math.random()-.5)*power*1.7,
+      vy:-Math.random()*power*1.6-power*.45,
+      w:5+Math.random()*8,
+      h:kind>.82 ? 20+Math.random()*16 : 8+Math.random()*10,
+      disc:kind<.22,
+      c:FLAG[(Math.random()*5)|0],
+      a:1, fade:.0055+Math.random()*.004,
+      rot:Math.random()*6.3, vr:(Math.random()-.5)*.4
+    });
+  }
+  if(!running){running=true;requestAnimationFrame(tick);}
+}
+
+function burst(from,big){
+  const r=from.getBoundingClientRect();
+  const cxp=r.left+r.width/2, cyp=r.top+r.height/2;
+  if(!big){ spray(cxp,cyp,95,10); return; }
+  // the fifth stamp: a volley across the whole window
+  spray(cxp,cyp,140,15);
+  setTimeout(()=>spray(innerWidth*.12,innerHeight*.78,110,17),160);
+  setTimeout(()=>spray(innerWidth*.88,innerHeight*.78,110,17),300);
+  setTimeout(()=>spray(innerWidth*.5,innerHeight*.28,100,13),460);
+}
+
+function tick(){
+  cx.clearRect(0,0,cc.width,cc.height);
+  bits=bits.filter(b=>b.a>0&&b.y<cc.height+80);
+  bits.forEach(b=>{
+    b.x+=b.vx;b.y+=b.vy;b.vy+=.34;b.vx*=.994;b.rot+=b.vr;b.a-=b.fade;
+    cx.save();cx.globalAlpha=Math.max(b.a,0);cx.translate(b.x,b.y);cx.rotate(b.rot);
+    cx.fillStyle=b.c;
+    if(b.disc){cx.beginPath();cx.arc(0,0,b.w/2,0,6.2832);cx.fill();}
+    else{cx.fillRect(-b.w/2,-b.h/2,b.w,b.h);}
+    cx.restore();
+  });
+  if(bits.length)requestAnimationFrame(tick);
+  else{running=false;cx.clearRect(0,0,cc.width,cc.height);}
+}
+
+/* ---------------- tool doctor ---------------- */
+const CHECKS=(t)=>{
+  const out=[];
+  const name=t.name, desc=t.description, pars=t.parameters;
+
+  if(!name) out.push(['bad','No name','This is how the model refers to the tool. Without it there is nothing to call.']);
+  else if(!/^[a-z][a-z0-9_]*$/.test(name)) out.push(['warn','Unusual name',`Stick to lower_case_with_underscores. Mixed case and spaces confuse small models.`]);
+
+  if(!desc) out.push(['bad','No description','This is the only thing the model reads about your tool. Without it, the tool might as well not be there.']);
+  else{
+    if(desc.length<40) out.push(['bad','Description is too short',`${desc.length} characters. Say what it does and when to use it. Below about 40, small models start guessing.`]);
+    else if(desc.length<80) out.push(['warn','Description is thin','It will work, but say when to use it and give one example. That makes a real difference to which tool gets picked.']);
+    if(!/\b(use|call|when|whenever)\b/i.test(desc)) out.push(['warn','Says what, not when','Add a sentence starting "Use this when…". It is the one change worth making first.']);
+    if(desc.length>=80 && /\b(use|call|when|whenever)\b/i.test(desc)) out.push(['good','Description does its job','It says what the tool does and when to use it.']);
+  }
+
+  if(!pars) out.push(['bad','No parameters block','Even a tool with no arguments needs {"type":"object","properties":{},"required":[]}. Leave it out and generation fails with an error that tells you nothing.']);
+  else{
+    if(pars.type!=='object') out.push(['bad','parameters.type must be "object"',`Found "${pars.type}". Nothing else is accepted.`]);
+    if(!pars.properties) out.push(['bad','No properties','Use an empty object if the tool takes nothing.']);
+    else{
+      const names=Object.keys(pars.properties);
+      names.forEach(k=>{
+        const p=pars.properties[k];
+        if(!p.description) out.push(['bad',`"${k}" has no description`,'Every argument needs one. Leaving it out is the usual reason a model puts nonsense in a field, or leaves it empty.']);
+        if(p.type==='string'&&!p.enum&&p.description&&p.description.length<25) out.push(['warn',`"${k}" is a vague free-text field`,'Put an example in the description, or use an enum. A plain open string is where models start inventing things.']);
+      });
+      if(!pars.required) out.push(['warn','No required list','Add one, even if it is empty. Without it the model may leave out fields you were counting on.']);
+      else{
+        const missing=pars.required.filter(r=>!names.includes(r));
+        if(missing.length) out.push(['bad','required names something that is not there',`"${missing.join('", "')}" is in required but not in properties.`]);
+      }
+      if(names.length>5) out.push(['warn','That is a lot of arguments',`${names.length} of them. A small model handles two or three reliably. Worth splitting this into two tools.`]);
+    }
+  }
+  if(!out.some(f=>f[0]==='bad')&&!out.some(f=>f[0]==='good')) out.push(['good','Nothing much wrong with it','The shape looks right.']);
+  return out;
+};
+
+document.getElementById('checkbtn').addEventListener('click',()=>{
+  const box=document.getElementById('findings');
+  let parsed;
+  try{ parsed=JSON.parse(document.getElementById('toolinput').value); }
+  catch(e){
+    box.innerHTML=`<div class="finding bad"><span>✕</span><span><b>That is not valid JSON</b>${e.message}</span></div>`;
+    return;
+  }
+  const items=CHECKS(parsed);
+  box.innerHTML=items.map(([k,title,body])=>{
+    const icon=k==='bad'?'✕':k==='warn'?'!':'✓';
+    return `<div class="finding ${k}"><span>${icon}</span><span><b>${title}</b>${body}</span></div>`;
+  }).join('');
+});
+
+/* ---------------- the card ----------------
+   Two sides. The front is yours to post; the back is the receipt — what is
+   actually sitting on the phone, and how to build the thing again when you
+   are home and the room has gone quiet.
+
+   The artwork is inlined rather than loaded from assets/ on purpose. A canvas
+   that has drawn a file from another origin cannot be exported, and this page
+   has to keep working when someone opens it straight off a USB stick with the
+   wifi off. Inlined, the download button cannot break. */
+
+const VALLEY = new Image();
+VALLEY.src = 'data:image/jpeg;base64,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';
+const DASHIMG = new Image();
+DASHIMG.src = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMgAAADNCAMAAADKS88fAAAACXBIWXMAAAAAAAAAAQCEeRdzAAADAFBMVEUoHBIuJRoyKB00Kh44i787Egc8MCU8ga48mXM8nV8+h1Y+lMlAjLlCmmFCnJNFGA1HOy1JJyBKX1FKn9VLdk9MothOTUFPo9pPpNtQpttTo8ZTreFTruJVr+RYGA1aNSpaQS9fQzNhWVFqVEpuJBdvk1pvtdZxZmJxmJ10PC10vd98eHR8yex9s8mBbleCXUyGKxmHRjKM2PWPb1mQhHyQ2/SR3PaS3fiS3vaU3faWyNuX1+2ZNyObTzWc2e+fkoWfqq6f3/WpQiqv6fmwXDWzpZO0w8e1TTK2PibDVTLFgkTF7vnGSirGci7Gt6HGzMzJ19nKbjvMy8vMzMzNTS3Nzc3Nzs3PXjHQfkfRTy/RUTHSlnfTwanWaS/allDcejndcjXd4t3hqnvhzLLkhTbm7ufnhULot4XskUDtkTbx3r7y6dbzmj3zpEfzs1XzzZHz3bX0ljX048T28uT58d758t/67dD689/68+D68+D78+D79OD89uD9+ef9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vz9/vwA/wCNLPIYAAABAHRSTlP///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////8AU/cHJQAAEABJREFUeJzdvflzXMedJ/jNd9WrV6/uKqAKNwmQAi9QtESKoiyR7XZL1rS6Zc1MeGKOjphwOBwTMbMb7ei/YjZiYzpie37ZmHBMrHd7o93SyufakmVZFiVLpChLgEgKJAERxA3U+arq1btfTuY7qgogSBEk0NrYLLFQx6vM/OT3/ub3pRCG/3807quewF61fwIgLysqloX+H+3vKPsN5LQ6B0UQSgqkMonU8P6h2VcgL9+ag4lz43wEbGXN/Kxe+8MvC1LmzX0Zax+BPH9zdWDomdEWYBPxYh4q7jf1xWq5lEkk+/cezL4B+d5bq8efWJwca2K4ZSQLso7HPrz6XBHAfOM6viMM5AZ/uqfj7ReQC38ovnjy3fSBzQg7u7B+PMHl19PHP8hOgPpO6xu85ep35kZTe0mYfQLy5MzJGPehcLYRca/fUuBqJOPGVgeK146ab+mTPN8v48FpEd9IZUbe2aMR9wfI8zMnv9H67chUw4XZFfSX8LNKMxrP4MnZi+v6CUjmsLPyx8bxQcm4/ukom/1oL4bcHyCXJ54Bw4pr1X43t4JSIFQXJnH+Rir17uQztUwOW7duoeGZyGT8/JhSnRaG9gDLvgB5ud3HVt4bnxYUNpcb/N07DeupfgaVoF5P5RqJftu9dYv5C3jnVnSUHbl51FivLgsTfe882pj7AuRO8Qn3vcdOLn5wto2Yg5Vrxa8P8cwd3b08kH/veXUjh6KSBrAeBcAoo4zMj4+0y5+OpkcfRY/tC5DrU9zbj00Zj11sQCkXGYOpOIPutNtX+79VnVs8pojyGPfL/zMRvZBAaKOWvWS3GfmwfG3hV5mDj/+3hx1zP4A8D4OX0idMOHx14VQ1yfVnJQTXxPbVk8/U849PF6VqHI09dTV6IOOgxTZ8gr/9i8xgSzw2OT0zM/POwYdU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';
+
+const F = {
+  blue:'#2E6BE6', marigold:'#F2B23E', pine:'#1E4B2C', brick:'#E2543B',
+  ivory:'#FFFDF8', paper:'#FBF7EF', sand:'#F3EBDC', ink:'#241F1B',
+  ink2:'#4A4138', ink3:'#6E655C', hair:'#E4D9C4'
+};
+const FLAGC = ['#2E6BE6','#8E6BA8','#E2543B','#6FA03C','#F2B23E'];
+const disp = w => `${w} "Plus Jakarta Sans", system-ui, sans-serif`;
+const mono = w => `${w} "JetBrains Mono", ui-monospace, monospace`;
+
+function roundRect(c,x,y,w,h,r){
+  c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);
+  c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();
+}
+
+/* A real postcard gets postmarked. That is where Kathmandu belongs, stamped
+   into the corner with the date, rather than shouting across the top. */
+function postmark(c,x,y,r,ink){
+  c.save();c.translate(x,y);c.rotate(-0.17);
+  c.strokeStyle=`rgba(${ink},.62)`;c.lineWidth=3.2;
+  c.beginPath();c.arc(0,0,r,0,6.2832);c.stroke();
+  c.lineWidth=1.6;
+  c.beginPath();c.arc(0,0,r-8,0,6.2832);c.stroke();
+  c.fillStyle=`rgba(${ink},.78)`;
+  c.textAlign='center';
+  c.font=disp('800 16px');c.fillText('KATHMANDU',0,-6);
+  c.font=mono('500 14px');c.fillText('05·12·26',0,15);
+  c.beginPath();c.moveTo(-r+11,2);c.lineTo(-24,2);c.moveTo(24,2);c.lineTo(r-11,2);
+  c.strokeStyle=`rgba(${ink},.5)`;c.lineWidth=1.3;c.stroke();
+  c.textAlign='left';
+  c.restore();
+}
+
+const fc = document.getElementById('cardFront').getContext('2d');
+const bc = document.getElementById('cardBack').getContext('2d');
+
+/* The claim rides on the painting rather than under it, so a cropped
+   thumbnail still carries it. A pine plaque on the right, over the dark
+   green, where it covers nothing that matters. Dash owns the lower left and
+   a full-width band across the bottom cuts her off at the chest, so neither
+   of those. */
+function drawClaim(g){
+  const claim='I built an AI agent that runs on my phone';
+  g.font=disp('800 25px');
+  const w=g.measureText(claim).width;
+  g.fillStyle='rgba(30,75,44,.92)';
+  roundRect(g,920-w-52,328,w+52,68,14);g.fill();
+  g.fillStyle=F.ivory;
+  g.fillText(claim,920-w-26,370);
+}
+
+function drawFront(){
+  const name=(document.getElementById('yourname').value||'').trim();
+  const g=fc;
+  g.clearRect(0,0,1000,560);
+  g.fillStyle=F.blue;g.fillRect(0,0,1000,560);
+
+  /* ---- the postcard panel ---- */
+  g.save();
+  roundRect(g,44,32,912,384,22);g.clip();
+  g.fillStyle=F.marigold;g.fillRect(44,32,912,384);
+  if(VALLEY.complete && VALLEY.naturalWidth) g.drawImage(VALLEY,44,32,912,384);
+  drawClaim(g);          // ---- CLAIM BLOCK ----
+  g.restore();
+
+  /* ---- the person ----
+     This face is the one that gets posted, so it has to work as a thumbnail.
+     "AI agent" alone slides past anybody who has read the phrase before, so
+     the claim carries the specific thing instead: a model that reads a photo
+     and runs your code with the wifi off. No event line down here — the
+     postmark already says DevFest Nepal 2026, and saying it twice on one
+     postcard is just noise. */
+  g.fillStyle=F.ivory;g.font=disp('800 44px');
+  g.fillText(name||'your name here',48,478);
+  g.fillStyle='rgba(255,253,248,.88)';g.font=disp('500 21px');
+  g.fillText('DevFest Nepal 2026 · Agents of Change Buildathon',48,522);
+
+  // stamped on the card the way a postmark lands on an envelope
+  postmark(g,880,486,56,'255,253,248');
+}
+
+function drawBack(){
+  const g=bc;
+  g.clearRect(0,0,1000,560);
+  g.fillStyle=F.paper;g.fillRect(0,0,1000,560);
+
+  /* A pull quote, with the mark set oversized and faint behind the opening
+     words. The line is about agents in general rather than anything in this
+     workshop: a model on its own can only talk, and everything an agent can
+     actually do comes from what somebody wired it to. */
+  g.fillStyle='rgba(226,84,59,.16)';g.font=disp('800 190px');
+  g.fillText('\u201C',40,196);
+  const q1='Agents aren\u2019t intelligent.';
+  const q2='They\u2019re well-connected.';
+  g.fillStyle=F.ink;g.font=disp('800 44px');
+  g.fillText(q1,112,138);
+  g.fillText(q2,112,192);
+
+  // The attribution sits under the quote and flush with its right edge,
+  // measured rather than guessed, so it stays put if the wording changes.
+  const qRight = 112 + Math.max(g.measureText(q1).width, g.measureText(q2).width);
+  g.textAlign='right';
+  g.fillStyle=F.ink3;g.font=disp('500 18px');
+  g.fillText('\u2014 Akansha Jain',qRight,238);
+  g.textAlign='left';
+
+  // Divider stops short of Dash. Run it the full width and it draws a line
+  // straight through her.
+  g.strokeStyle=F.hair;g.lineWidth=1.5;
+  g.beginPath();g.moveTo(48,372);g.lineTo(790,372);g.stroke();
+
+  g.fillStyle=F.ink3;g.font=disp('600 16px');
+  g.fillText('Code',48,412);
+  g.fillStyle=F.brick;g.font=mono('500 20px');
+  g.fillText('github.com/jakansha2001/tally',48,444);
+
+  if(DASHIMG.complete && DASHIMG.naturalWidth)
+    g.drawImage(DASHIMG,838,350,108,111);
+
+  g.fillStyle=F.sand;g.fillRect(0,506,1000,54);
+  g.fillStyle=F.ink2;g.font=disp('700 17px');
+  g.fillText('Build an AI Agent That Lives on Your Phone \u2014 Akansha Jain',48,540);
+  g.fillStyle=F.ink3;g.font=disp('500 17px');
+  g.textAlign='right';g.fillText('akanshajain.dev',952,540);g.textAlign='left';
+}
+
+function drawCards(){drawFront();drawBack();}
+VALLEY.onload = drawCards;
+DASHIMG.onload = drawCards;
+
+/* ---- turning it over ---- */
+const deck=document.getElementById('flipdeck');
+let turned=false;
+function flip(){
+  deck.classList.toggle('flipped');
+  const back=deck.classList.contains('flipped');
+  document.getElementById('turntext').textContent =
+    back ? 'and back again' : "there's something on the back";
+  if(back&&!turned){turned=true;burst(deck,false);}
+}
+deck.addEventListener('click',flip);
+deck.addEventListener('keydown',e=>{
+  if(e.key===' '||e.key==='Enter'){e.preventDefault();flip();}
+});
+
+document.getElementById('yourname').addEventListener('input',drawCards);
+document.getElementById('dl').addEventListener('click',e=>{
+  e.stopPropagation();
+  const back=deck.classList.contains('flipped');
+  const a=document.createElement('a');
+  a.download = back ? 'on-device-ai-card-back.png' : 'on-device-ai-card.png';
+  a.href = (back?document.getElementById('cardBack'):document.getElementById('cardFront'))
+             .toDataURL('image/png');
+  a.click();
+});
+
+document.fonts.ready.then(drawCards);
+drawCards();
+</script>
+</body>
+</html>
