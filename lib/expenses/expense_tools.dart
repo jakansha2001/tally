@@ -3,7 +3,7 @@ import 'package:flutter_edge_ai/flutter_edge_ai.dart';
 import 'expense_store.dart';
 import 'receipt_turn.dart';
 
-/// The three functions the model is allowed to call.
+/// The four functions the model is allowed to call.
 ///
 /// The descriptions carry worked examples on purpose. They are the only
 /// thing the model ever reads about your code, so they are prompts, and a
